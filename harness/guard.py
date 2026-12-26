@@ -65,7 +65,9 @@ EXIT = re.compile(r"\b(?:break|continue|return(?!\s+(?:await\s+)?expect\s*\())\b
 
 
 def flags(path, patch):
-    skip = SKIP.get(PurePosixPath(path).suffix)
+    suffix = PurePosixPath(path).suffix
+    skip = SKIP.get(suffix)
+    exits = EXIT if skip is JS_SKIP else re.compile(r"\b(?:return|continue|break)\b")
     is_test = is_test_path(path)
     inline = False
     python_indent = None
@@ -87,6 +89,9 @@ def flags(path, patch):
         if not text or text.startswith(("//", "# ", "/*", "* ")):
             continue
         code = LITERAL.sub("''", text).split("//", 1)[0]
+        # JUnit data annotations may contain balanced array literals before the method.
+        if suffix in (".java", ".kt") and code.startswith("@") and not code.startswith(("@Test", "@ParameterizedTest")):
+            code = ""
         if line[0] != "-":
             if path.endswith(".py"):
                 indent = len(line[1:]) - len(line[1:].lstrip())
@@ -104,13 +109,13 @@ def flags(path, patch):
             if inline:
                 braces += code.count("{") - code.count("}")
         if inline:
-            if line[0] == "+" and EXIT.search(code):
+            if line[0] == "+" and exits.search(code):
                 found.add("early test exit")
         if existing and (is_test or inline):
             # A new assertion may refer to any number of constants. A changed
             # definition removes its previous value on the old side of the diff.
             changed_value = line[0] == "-" and re.search(
-                r"\b(?:const|static|final)\b|\b[A-Z][A-Z_0-9]*\s*(?::[^=]+)?=(?!=)", code)
+                r"\b(?:const|static|final)\b|\b[A-Z][A-Z_0-9]*\s*(?::(?!:)|=(?!=))", code)
             mock = line[0] in "+-" and re.search(
                 r"\b(?:return_value|side_effect|mockReturnValue\w*|mockResolvedValue\w*|mockImplementation\w*)\b",
                 code)

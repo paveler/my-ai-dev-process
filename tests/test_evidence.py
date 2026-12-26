@@ -67,6 +67,17 @@ class Evidence(unittest.TestCase):
         self.assertIn("rate_test.go", out)
         self.assertIn("example_test.go", out)
 
+    def test_language_boundaries(self):
+        self.write("fee.test.ts", "const fee = {\n EXPECTED: 200,\n};")
+        self.commit("expected key")
+        self.write("fee.test.ts", "const fee = {\n EXPECTED: 100,\n};")
+        self.write("FeeTest.java", '@ParameterizedTest\n@CsvSource({"1,2"})\nvoid cost(int a,int b) {\n return;\n}')
+        self.write("test_balance.py", "def test_fee():\n    return expect(value)\n")
+        self.commit("hide expectations")
+        out = self.tool("check", "HEAD~", status=1)
+        for path in ("fee.test.ts", "FeeTest.java", "test_balance.py"):
+            self.assertIn(path, out)
+
     def test_new_constant(self):
         self.write("tests/test_rate.py", "EXPECTED = 0\ndef test_rate():\n    assert rate() == EXPECTED\n")
         self.commit("new coverage")

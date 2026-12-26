@@ -34,6 +34,12 @@ Install the [local commit check](public.md) separately. Use the [handoff checkli
 
 Use the old path for deletions and moves. The check treats renames as deletion plus addition. Use UTF-8 paths without line breaks. The check stops if it cannot parse a path.
 
+### What the test heuristic can see
+
+The guard reads diff lines. It looks for removed assertions and tests, explicit skips, focused runs and early exits in recognizable test bodies. It also checks removals of named constant definitions and changes to common mock settings in existing tests. A new assertion using a constant is allowed. Changing an existing fixture, snapshot or golden file calls for review.
+
+The [regression examples](../tests/test_evidence.py) define the tested syntax, including common setup hooks, Go test receivers and single-line JUnit data annotations. A returned JavaScript expectation often represents an asynchronous assertion. The guard leaves it to the reviewer. Multiline literals, project-specific wrappers, generated tests, aliasing, dynamic inputs and nested helpers can still fool line-based detection. Check the complete diff and observed cases before accepting a change.
+
 ## Before committing
 
 Call `python3 -I harness/run.py budget --staged` from your existing pre-commit hook and propagate a nonzero exit code. Preserve the rest of the hook. Adjust the constants at the top of the script for your client's instruction loading rules.
