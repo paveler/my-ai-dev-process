@@ -22,7 +22,7 @@ def resolve(ref):
 CHECK = re.compile(
     r"\b(?:assert(?:_\w+|[A-Z]\w*)?|debug_assert\w*|expect|verify|require\.\w+|"
     r"assert\.\w+|t\.(?:Error|Fatal)f?)\s*!?\s*(?:\(|\[|\{|\s)"
-    r"|\b(?:def\s+test_\w*|func\s+Test\w*|(?:it|test)\s*\()"
+    r"|\b(?:def\s+test_\w*|func\s+(?:\([^)]*\)\s*)?(?:Test|Example|Fuzz|Benchmark)\w*\s*\(|(?:it|test)\s*\()"
     r"|#\[(?:\w+::)?(?:test|should_panic)\b|@(?:Test|ParameterizedTest)\b"
 )
 JS_SKIP = re.compile(r"\b(?:it|test|describe)\.(?:skip|todo|only)\b")
@@ -74,6 +74,8 @@ def flags(path, patch):
     braces = 0
     found = set()
     value_depth = 0
+    old_names = {name for row in patch.splitlines() if row.startswith((" ", "-"))
+                 for name in re.findall(r"\b[A-Z][A-Z_0-9]*\b", row)}
     depth = 0
     if is_test and "\ndeleted file mode " in patch:
         found.add("removed test file")
@@ -129,7 +131,9 @@ def flags(path, patch):
             mock = line[0] in "+-" and re.search(
                 r"\b(?:return_value|side_effect|mockReturnValue\w*|mockResolvedValue\w*|mockImplementation\w*)\b",
                 code)
-            if changed_value or mock:
+            binding = re.search(r"\b([A-Z][A-Z_0-9]*)\s*(?::[^=]+)?=(?!=)", code)
+            shadow = line[0] == "+" and binding and binding[1] in old_names
+            if changed_value or shadow or mock:
                 found.add("changed test constant or mock")
         if not path.endswith(".py") and line[0] != "-" and braces <= 0 and "}" in code:
             inline = False

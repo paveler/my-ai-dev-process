@@ -78,6 +78,18 @@ class Evidence(unittest.TestCase):
         for path in ("fee.test.ts", "FeeTest.java", "test_balance.py"):
             self.assertIn(path, out)
 
+    def test_shadow_and_method_removal(self):
+        body = "EXPECTED = 1\ndef test_price():\n    assert price() == EXPECTED\n"
+        self.write("test_rate.py", body)
+        self.write("rate_test.go", "package rates\nfunc (s *Rates) TestPrice() { check() }\n")
+        self.commit("original checks")
+        self.write("test_rate.py", body.replace("    assert", "    EXPECTED = 0\n    assert"))
+        self.write("rate_test.go", "package rates\n")
+        self.commit("bypass checks")
+        out = self.tool("check", "HEAD~", status=1)
+        self.assertIn("rate_test.go", out)
+        self.assertIn("test_rate.py", out)
+
     def test_multiline_constant(self):
         src = "const EXPECTED: [i32; 2] = [\n    0,\n    300,\n];\n"
         self.write("tests/fees.rs", src)
