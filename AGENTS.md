@@ -20,14 +20,14 @@ For new behavior, read [the specification workflow](harness/process.md). Arrange
 
 - Reproduce a bug with an automated test on the old code. Build or environment failures do not count. Record the command and why the test failed.
 - Fix the code and rerun the same command with unchanged expectations. Keep the regression test.
-- When requirements change, identify the decision maker and the obsolete expectation. Add a `Test-change: path — reason` line to a commit message for each affected file.
+- When requirements change, identify the decision maker and the obsolete expectation. Add a `Test-change: path — reason` line to a commit message for each affected file in its last edit or a descendant commit.
 - Run the project checks. Document visible changes. Use synthetic data.
 
 ## Before handoff
 
 Open the [definition of done](harness/done/SKILL.md). Apply every row relevant to the diff. For contract changes, check the implementation, documentation, agent guidance, and wiki together. Sending material to Kimi with `--kimi` requires permission for external processing.
 
-1. Compare the final diff with the original request. Run `python3 -I harness/run.py check <base>` for the branch. Before committing, run `python3 -I harness/run.py budget --staged`.
+1. Compare the final diff with the original request. Run `python3 -I harness/run.py check <base>` for the branch. For acceptance include the [required cases and review evidence](harness/commands.md#acceptance-evidence) pinned by the owner. Before committing, run `python3 -I harness/run.py budget --staged`.
 2. Where permitted, arrange [independent review](harness/review.md) of changes to behavior, data, or multiple components. Reproduce findings. Fix confirmed issues and explain rejections. Check the final revision. State when review was unavailable.
 3. Walk through the original scenario. Read back changed records. For a prohibited action, verify rejection and absence of side effects. Report each promise, check, observation, and remaining gap.
 4. Release only when requested. Use an immutable identifier for the tested build and verify the deployed version. Remove only temporary resources you created.

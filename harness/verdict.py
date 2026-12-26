@@ -1,0 +1,62 @@
+"""Store a portable, revision-bound review outside the candidate tree."""
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+
+def category(message):
+    if re.search(r"quota|rate.?limit|429|billing|subscription", message, re.I):
+        return "quota"
+    if re.search(r"401|auth|login|credential", message, re.I):
+        return "auth"
+    return "fail"
+
+
+def fingerprint(base, head, diff):
+    return dict(base=base, head=head, sha256=sha256(diff).hexdigest())
+
+
+def write(path, identity, reviewer, scope, reply, failure=None):
+    path = Path(path).resolve()
+    if path.is_relative_to(Path.cwd().resolve()):
+        raise ValueError("Store review evidence outside the checkout")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    clean = reply == "No findings."
+    status = "unavailable" if failure else "clean" if clean else "open"
+    record = dict(**identity, reviewer=reviewer, scope=scope, result=status, reason=failure,
+                  findings=[] if clean or failure else reply.splitlines(), reproduced=None, note="")
+    path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return status
+
+
+def verify(path, identity):
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    if (not isinstance(data, dict) or any(data.get(k) != v for k, v in identity.items())
+            or not data.get("reviewer") or data.get("scope") != "base"
+            or data.get("result") != "clean" or data.get("findings") != [] or data.get("reason")):
+        raise ValueError("Missing, stale, partial or unresolved review")
+    print(f"Clean review by {data['reviewer']} for {identity['head']}")
+
+
+def send(adapter, command, material, path, identity, scope, kimi):
+    reply, failure = "", None
+    try:
+        if adapter == "kimi":
+            reply = kimi(material)
+        else:
+            import tempfile
+            with tempfile.TemporaryDirectory() as tmp:
+                proc = subprocess.run([command], input=material, text=True, cwd=tmp,
+                                      capture_output=True, timeout=900)
+            if proc.returncode or not proc.stdout.strip():
+                failure = {3: "quota", 4: "auth"}.get(proc.returncode, category(proc.stderr))
+                raise ValueError(f"Reviewer unavailable ({failure})")
+            reply = proc.stdout.strip()
+    except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+        write(path, identity, command or adapter, scope, "", failure or category(str(exc)))
+        raise
+    write(path, identity, command or adapter, scope, reply)
+    print(reply)

@@ -5,7 +5,6 @@ from contextlib import redirect_stdout
 import io
 import json
 from pathlib import Path, PurePosixPath
-import re
 import subprocess
 import sys
 import tempfile
@@ -15,18 +14,11 @@ CHAIN_LIMIT = 31 * 1024
 ROUND_LIMIT = 4
 
 
-def git(*args):
-    p = subprocess.run(["git", *args], capture_output=True)
-    if p.returncode:
-        raise ValueError(p.stderr.decode(errors="replace").strip() or "Git command failed")
-    try:
-        return p.stdout.decode("utf-8", errors="strict" if "-z" in args else "replace")
-    except UnicodeDecodeError as exc:
-        raise ValueError("Git path is not UTF-8. Inspect the filename manually.") from exc
-
-
-def resolve(ref):
-    return git("rev-parse", "--verify", "--end-of-options", ref + "^{commit}").strip()
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cases
+import verdict
+from guard import changes, git, guard, patch, resolve, revision
 
 
 def budget(staged=False):
@@ -58,90 +50,13 @@ def budget(staged=False):
     return ok
 
 
-# Heuristics flag changes. A reviewer evaluates the explanation.
-CHECK = re.compile(
-    r"\b(?:assert(?:_\w+|[A-Z]\w*)?|debug_assert\w*|expect|verify|require\.\w+|"
-    r"assert\.\w+|t\.(?:Error|Fatal)f?)\s*!?\s*(?:\(|\[|\{|\s)"
-    r"|\b(?:def\s+test_\w*|func\s+Test\w*|(?:it|test)\s*\()"
-    r"|#\[(?:\w+::)?(?:test|should_panic)\b|@(?:Test|ParameterizedTest)\b"
-)
-JS_SKIP = re.compile(r"\b(?:it|test|describe)\.(?:skip|todo|only)\b")
-JVM_SKIP = re.compile(r"@(?:Disabled|Ignore)\b")
-SKIP = {
-    ".rs": re.compile(r"#\[ignore\b"),
-    ".py": re.compile(r"\b(?:pytest(?:\.mark)?|unittest)\.(?:skip\w*|xfail)\b"),
-    ".go": re.compile(r"\bt\.Skip\w*\("),
-    ".java": JVM_SKIP,
-    ".kt": JVM_SKIP,
-    **{ext: JS_SKIP for ext in (".js", ".jsx", ".ts", ".tsx")},
-}
-
-
-def flags(path, patch):
-    skip = SKIP[PurePosixPath(path).suffix]
-    found = set()
-    depth = 0
-    for line in patch.splitlines():
-        if line.startswith("@@"):
-            depth = 0
-            continue
-        if not line or line[0] not in "+- " or line.startswith(("+++ ", "--- ")):
-            continue
-        text = line[1:].strip()
-        if not text or text.startswith(("//", "# ", "/*", "* ")):
-            continue
-        if line[0] == "+":
-            if skip.search(text):
-                found.add("skipped tests or restricted selection")
-            continue
-        match = CHECK.search(text)
-        if line[0] == "-" and (match or depth):
-            found.add("changed assertion or removed test")
-        if match or depth:
-            fragment = text if depth else text[match.start():]
-            depth = max(0, depth + fragment.count("(") - fragment.count(")"))
-    return found
-
-
-def revision(base):
-    head = resolve("HEAD")
-    start = git("merge-base", resolve(base), head).strip()
-    if not start:
-        raise ValueError("No common ancestor")
-    return start, head
-
-
-def patch(start, head, *paths, context=40):
-    return git("--literal-pathspecs", "diff", "--no-ext-diff", "--no-textconv",
-               "--no-color", "--no-renames", f"-U{context}", start, head, "--", *paths)
-
-
-def changes(start, head):
-    paths = git("diff", "--name-only", "--no-renames", "-z", start, head).split("\0")
-    messages = git("log", "--no-merges", "--format=%B", f"{start}..{head}")
-    for path in paths:
-        if PurePosixPath(path).suffix not in SKIP:
-            continue
-        if "\n" in path or "\r" in path:
-            raise ValueError("Paths with line breaks are unsupported")
-        # Include the start of long assertions in the analysis.
-        # Keep the context in the review diff limited.
-        reasons = flags(path, patch(start, head, path, context=1_000_000_000))
-        if reasons:
-            prefix = f"Test-change: {path} — "
-            notes = [line[len(prefix):].strip() for line in messages.splitlines()
-                     if line.startswith(prefix) and len(line[len(prefix):].strip()) >= 10]
-            yield path, sorted(reasons), notes
-
-
 def check(start, head):
     ok = budget()
-    for path, reasons, notes in changes(start, head):
-        print(f"{path} · {', '.join(reasons)}")
-        if notes:
-            print("Reason for review", " / ".join(notes))
-        else:
-            print(f"Restore the check or explain it in a commit using Test-change: {path} — reason")
+    ok = guard(start, head) and ok
+    for path in git("diff", "--no-renames", "--name-only", "-z", start, head, "--",
+                    "wiki/spec", "examples/project-wiki/wiki/spec").split("\\0"):
+        if path:
+            print(f"{path} requires a separate owner-approved baseline")
             ok = False
     return ok
 
@@ -196,7 +111,9 @@ def kimi(material):
                                  "--output-format", "stream-json"],
                                 cwd=folder, capture_output=True, timeout=900)
     if result.returncode:
-        raise ValueError(f"Kimi exited with code {result.returncode}. Review incomplete.")
+        reason = verdict.category(result.stderr.decode(errors="replace") + "\n".join(
+            line.decode(errors="replace") for line in result.stdout.splitlines() if b"error_message" in line))
+        raise ValueError(f"Kimi exited with code {result.returncode}. Review incomplete ({reason}).")
     report = ""
     for line in result.stdout.splitlines():
         try:
@@ -212,7 +129,7 @@ def kimi(material):
             report = content.strip()
     if not report:
         raise ValueError("Kimi returned no report. Review incomplete.")
-    print(report)
+    return report
 
 
 def record(start, head, result, note):
@@ -242,15 +159,31 @@ def record(start, head, result, note):
               "a regression or a scope change? Record the decision. Blockers still apply.")
 
 
+def identity(start, head):
+    return verdict.fingerprint(start, head, patch(start, head).encode())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("budget", help="instruction size").add_argument("--staged", action="store_true")
-    for name, help_text in (("check", "instruction budget and tests"), ("review", "prepare a review"),
+    commands.add_parser("smoke").add_argument("--cmd", required=True)
+    for name, help_text in (("coverage", "run approved examples"), ("check", "instruction budget and tests"), ("review", "prepare a review"),
                             ("round", "record a review verdict")):
         cmd = commands.add_parser(name, help=help_text)
         cmd.add_argument("base", help="base branch or commit")
+        if name in ("coverage", "check"):
+            cmd.add_argument("--target", choices=("demo", "atdd"))
+            cmd.add_argument("--report")
+            cmd.add_argument("--wiki", default=".")
+            cmd.add_argument("--approved", help="owner-pinned wiki revision for --spec-path")
+            cmd.add_argument("--spec-path")
+        if name == "check":
+            cmd.add_argument("--require-review", metavar="FILE")
         if name == "review":
+            cmd.add_argument("--adapter", choices=("kimi", "cmd"))
+            cmd.add_argument("--cmd", help="absolute path to a trusted reviewer executable")
+            cmd.add_argument("--artifact", help="output path outside the worktree")
             mode = cmd.add_mutually_exclusive_group()
             for flag in ("--tests", "--spec", "--challenge"):
                 mode.add_argument(flag, action="store_true")
@@ -264,20 +197,45 @@ def main():
         raise ValueError("Run from the repository root")
     if args.command == "budget":
         return int(not budget(args.staged))
+    if args.command == "smoke":
+        from smoke import smoke
+        smoke(str(Path(args.cmd).resolve(strict=True)))
+        return 0
     start, head = revision(args.base)
-    if args.command == "check":
-        return int(not check(start, head))
+    if args.command in ("check", "coverage"):
+        ok = args.command != "check" or check(start, head)
+        if args.spec_path or args.approved or args.wiki != ".":
+            if not args.spec_path or not args.approved or args.target:
+                parser.error("supply --spec-path with --approved and no --target")
+            ok = cases.collect(args.wiki, args.approved, args.spec_path, args.report) and ok
+        elif args.target or args.command == "coverage" or args.report:
+            if not args.target:
+                parser.error("choose --target or --spec-path with --approved")
+            ok = cases.pricing(resolve(args.base), args.target, args.report) and ok
+        if getattr(args, "require_review", None):
+            verdict.verify(args.require_review, identity(start, head))
+        return int(not ok)
     if args.command == "review":
         if args.tests and args.path:
             parser.error("--tests covers the entire branch and cannot be combined with --path")
-        if not args.kimi:
+        if args.kimi and args.adapter:
+            parser.error("choose --kimi or --adapter")
+        adapter = "kimi" if args.kimi else args.adapter
+        if bool(args.cmd) != (adapter == "cmd") or args.cmd and not Path(args.cmd).is_absolute():
+            parser.error("--adapter cmd requires --cmd /absolute/path")
+        if args.artifact and not adapter:
+            parser.error("--artifact requires a reviewer")
+        if not adapter:
             review(start, head, args)
         else:
             material = io.StringIO()
             with redirect_stdout(material):
                 ready = review(start, head, args)
             if ready:
-                kimi(material.getvalue())
+                scope = ("tests" if args.tests else "spec" if args.spec else "challenge"
+                         if args.challenge else "paths" if args.path else "base")
+                path = args.artifact or (Path.home() / ".local/state/ai-review" / f"{start}-{head}-{scope}.json")
+                verdict.send(adapter, args.cmd, material.getvalue(), path, identity(start, head), scope, kimi)
             else:
                 print(material.getvalue(), end="")
     if args.command == "round":
@@ -288,5 +246,5 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+    except (OSError, ValueError, KeyError, IndexError, TypeError, subprocess.TimeoutExpired) as error:
         sys.exit(str(error))

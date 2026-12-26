@@ -8,7 +8,8 @@ I want to be able to switch models tomorrow and pick up where I left off. That's
 
 ## Principles
 
-- **Models are replaceable.** I currently use Codex for development and Kimi for review. The wiki, acceptance criteria, and tests survive a switch. Automating a different reviewer takes a new adapter.
+- **The agent that implements a change must not be able to unilaterally redefine what counts as success.** The owner approves the criteria. A runner reads that version and records what it actually observed. If the requirement changes, the owner approves a new baseline before the implementation can pass.
+- **Models are replaceable.** I currently use Codex for development and Kimi for review. The wiki, acceptance criteria, and tests survive a switch. A [command adapter](harness/commands.md#review-evidence) lets teams use their own reviewer.
 - **I assume a frontier model.** The agent should be able to explore unfamiliar code, make a plan, choose tools, and verify its work. I don't try to compensate for missing skills with a dozen specialized roles or long chains of prompts.
 - **I set the goal and the boundaries.** I decide how the product should behave and whether to accept the result. The agent chooses the implementation. When two requirements conflict, it brings me a concrete example and a decision to make.
 - **Verify the outcome independently.** A capable model can misunderstand a requirement and encode the same mistake in a test. A reviewer starts fresh with the original requirement and the diff. I also walk through the user scenario.
@@ -128,7 +129,16 @@ The script creates a temporary repository, reproduces the bug, shows the passing
 
 **Instruction size.** A rule near the end of a truncated file is easy to miss. My budgets are 24 KiB for the root `AGENTS.md` and 31 KiB for the sum of instructions along any one directory path. Sibling directories count separately. The agent opens longer guides as needed.
 
-**Test changes.** The check flags patterns such as modified assertions, removed tests, and new skips. Explain each flagged file in a commit message. If the owner actually raised the threshold, the reason might look like this.
+**Acceptance.** Run both commands on the same commit. The first exits with an error and names the two missing express quotes. The second passes all six cases in a separate CLI. Its result leaves the demo stage open.
+
+```sh
+python3 -I harness/run.py check HEAD --target demo
+python3 -I harness/run.py check HEAD --target atdd --report /tmp/quotes.json
+```
+
+Use a [trusted base and independent observations](harness/commands.md#acceptance-evidence) on a branch. A local run against HEAD only replays the example.
+
+**Test changes.** The check flags patterns such as modified assertions, removed tests, and new skips. Explain each flagged file in its last edit or a later commit. A new skip, an early exit, or a changed fixture can invalidate a test even when every assertion stays intact. If the owner actually raised the threshold, the reason might look like this.
 
 ```text
 Test-change: tests/test_delivery.py — The May 15 pricing decision raised the free shipping threshold to 3500 RUB.
@@ -143,7 +153,7 @@ Test-change: tests/test_delivery.py — The May 15 pricing decision raised the f
 **Code repository.** The checks also work independently of the wiki.
 
 1. Read [AGENTS.md](AGENTS.md). Merge relevant rules into any existing instructions. Add your own build and test commands.
-2. Copy [harness/](harness/) into the repository root. The budget and test checks only need [run.py](harness/run.py).
+2. Copy [harness/](harness/) into the repository root. Keep the Python modules together.
 3. Check staged instructions before committing, then compare your branch against its base.
 
    ```sh
@@ -158,9 +168,9 @@ Test-change: tests/test_delivery.py — The May 15 pricing decision raised the f
 
 ## Limits
 
-- `check` and `review` use committed changes from the merge base to `HEAD`. Uncommitted changes are outside the diff.
+- `check` and `review` use committed changes from the merge base to `HEAD`. The guard warns about local test edits. They stay outside the diff.
 - Test detection uses patterns in Python, JS/TS, Rust, Go, Java, and Kotlin. It can miss indirect changes or flag a harmless move. A commit message alone cannot establish correctness.
-- Only reviews recorded with `round` count. The log stays in your local Git directory.
+- Only reviews recorded with `round` count. The counter stays in your local Git directory. Export the independent verdict separately.
 - The budget checks regular `AGENTS.md` files in Git. Client preferences, symlinks, and instruction overrides are outside its scope.
 - Checks run locally by default. **`review … --kimi` sends the diff to an external model** through the configured Kimi Code CLI. Inspect [what gets sent](harness/review.md#run-a-review-from-the-terminal) and confirm that your team permits it first.
 

@@ -25,7 +25,7 @@ MANIFEST_HEADERS = ("| Date |", "| Дата |", "|---")
 
 
 # Use a separate Code: repo/path:line@commit line. Paths may contain spaces.
-def check_ref(line, repos):
+def check_ref(line, repos, fresh=False):
     match = re.fullmatch(r" ([\w.-]+)/(.+):(\d+)@([a-f0-9]{7,40})", line.partition(":")[2])
     if not match or match[1] not in repos:
         return "use Code: name/path:line@hash and supply a matching --repo"
@@ -47,13 +47,25 @@ def check_ref(line, repos):
     lines = blob.split(b"\n")
     if int(number) > len(lines) or not lines[int(number) - 1].strip():
         return "no nonempty line at this revision"
+    if fresh:
+        if subprocess.run(cmd + ["merge-base", "--is-ancestor", rev[0], "HEAD"]).returncode:
+            print(f"stale · outside HEAD history · {line}")
+        else:
+            current = subprocess.run(cmd + ["cat-file", "blob", "HEAD:" + path], capture_output=True)
+            pos = int(number) - 1
+            fragment = b"\n".join(lines[max(0, pos-2):pos+3])
+            if current.returncode or b"\n" + fragment + b"\n" not in b"\n" + current.stdout + b"\n":
+                print(f"stale · cited fragment changed or disappeared · {line}")
     return None
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", action="append", default=[], metavar="NAME=PATH")
+    parser.add_argument("--fresh", action="store_true", help="warn on stale current facts")
     args = parser.parse_args()
+    if args.fresh and not args.repo:
+        parser.error("--fresh needs --repo")
     repos = {}
     for item in args.repo:
         alias, _, path = item.partition("=")
@@ -125,7 +137,8 @@ def main():
             if line.startswith(CODE_TAGS):
                 refs += 1
                 if repos:
-                    error = check_ref(line, repos)
+                    error = check_ref(line, repos, args.fresh and kind == "fact"
+                                      and fields.get("status") != "historical")
                     if error:
                         problem(path, f"line {n} — {error}")
         for link in LINK.findall(text):

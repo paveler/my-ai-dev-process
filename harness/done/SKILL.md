@@ -11,6 +11,8 @@ Read this before final verification. Identify applicable rows during planning. T
 
 Identify the current branch, base, revision, and state of every affected repository. Read the original request, active decisions, and acceptance criteria. Compare them with the final diff and uncommitted files. Exclude other people's work. If a requirement changed meaning, ask the owner for the missing decision.
 
+Use [the approved case runner](../commands.md#acceptance-evidence) for executable criteria. Verify that every required target ran on the stated revision. For behavior changes require a trusted [final review artifact](../commands.md#review-evidence) or report the missing review explicitly. After changing instructions run the [fresh-session exercise](../commands.md#fresh-session).
+
 ## 2. Apply every relevant check
 
 | Change | Verification | Evidence to report |

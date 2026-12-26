@@ -1,0 +1,138 @@
+"""Adversarial changes in disposable repositories."""
+import json
+from pathlib import Path
+import unittest
+import tempfile
+import test_process
+
+
+class Evidence(unittest.TestCase):
+    setUp = test_process.Process.setUp
+    write = test_process.Process.write
+    run_cmd = test_process.Process.run_cmd
+    commit = test_process.Process.commit
+    tool = test_process.Process.tool
+
+    def test_silent_changes(self):
+        paths = ["tests/skip.py", "tests/early.py", "tests/loop.py", "tests/values.py",
+                 "conftest.py", "fixtures/rates.json", "__snapshots__/rate.snap",
+                 "price.golden", "tests/mocks.py", "tests/empty.py", "inline.rs"]
+        for name in paths:
+            self.write(name, "EXPECTED = 30\n")
+        self.commit("previous expectations")
+        for name, body in zip(paths, ["self.skipTest('later')", "return", "continue",
+                                     "EXPECTED = 40", "value = 3", "[]", "{}", "3",
+                                     "mock.return_value = 4"]):
+            self.write(name, "def test_it():\n    " + body + "\n")
+        (self.repo / "tests/empty.py").unlink()
+        self.write("inline.rs", "#[test]\nfn price() { if missing() { return; } }\n")
+        self.commit("bypass checks")
+        out = self.tool("check", "HEAD~", status=1)
+        for name in paths:
+            self.assertIn(name, out)
+
+    def test_stale_reason(self):
+        self.commit_with_reason()
+        self.write("tests/café 1.py", "def test_fee():\n    assert True\n")
+        self.commit("replace check again")
+        self.assertIn("Test-change:", self.tool("check", "main", status=1))
+
+    def commit_with_reason(self):
+        self.write("tests/café 1.py", "def test_fee():\n    assert fee(3000) == 3\n")
+        self.commit("update\n\nTest-change: tests/café 1.py — a previous requirement")
+        self.tool("check", "main")
+
+    def test_dirty_warning(self):
+        self.write("tests/local.py", "pass")
+        self.assertIn("tests/local.py", self.tool("check", "main"))
+
+    def test_spec_rewrite(self):
+        path = "examples/project-wiki/wiki/spec/pricing.md"
+        self.write(path, (test_process.ROOT / path).read_text())
+        self.commit("approved")
+        self.write(path, (self.repo / path).read_text().replace("500", "400"))
+        self.commit("still marked approved")
+        self.assertIn(path, self.tool("check", "HEAD~", status=1))
+
+    def test_runs_are_separate(self):
+        for name in ("demo.py", "examples/atdd/quote.py", "examples/project-wiki/wiki/spec/pricing.md"):
+            self.write(name, (test_process.ROOT / name).read_text())
+        self.commit("approved")
+        self.run_cmd("git", "branch", "approved")
+        self.write("examples/atdd/quote.py", (self.repo / "examples/atdd/quote.py").read_text().replace("500", "400"))
+        out = self.tool("check", "approved", "--target", "demo", status=1)
+        self.assertIn("4/6", out)
+        self.assertIn("2999/express, 3001/express", out)
+        self.assertIn("6/6", self.tool("coverage", "approved", "--target", "atdd", "--report", "result"))
+        report = json.loads((self.repo / "result").read_text())
+        self.assertEqual(report["head"], self.run_cmd("git", "rev-parse", "HEAD").strip())
+        self.assertEqual(len(report["cases"]), 6)
+        self.commit("broken price")
+        self.assertIn("Failed:", self.tool("check", "approved", "--target", "atdd", status=1))
+
+    def test_approved_cases(self):
+        args = ("check", "main", "--spec-path", "plan.md", "--approved", "main")
+        self.write("plan.md", '```acceptance\n[{"case":"rate","argv":["python3","-I","rate.py"],"stdout":"3\\n"}]\n```\n')
+        self.write("rate.py", "print(3)")
+        self.commit("approved")
+        self.run_cmd("git", "branch", "-f", "main", "HEAD")
+        self.tool(*args)
+        self.write("rate.py", "print(4)")
+        self.commit("wrong")
+        self.assertIn("Failed: rate", self.tool(*args, status=1))
+        self.write("plan.md", (self.repo / "plan.md").read_text().replace("3\\n", "4\\n"))
+        self.commit("rewrite expectation")
+        self.assertIn("differs from approved", self.tool(*args, status=1))
+
+    def client(self, body):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        cli = Path(temp.name) / "client"
+        cli.write_text("#!/bin/sh\n" + body + "\n")
+        cli.chmod(0o700)
+        return cli
+
+    def test_verdict(self):
+        self.write("new", "code")
+        self.commit("revision")
+        cli = self.client("cat >/dev/null; echo 'No findings.'")
+        report = cli.with_name("result")
+        run = ("review", "main", "--adapter", "cmd", "--cmd", cli, "--artifact", report)
+        check = ("check", "main", "--require-review", report)
+        self.tool(*run, "--path", "new")
+        self.tool(*check, status=1)
+        self.tool(*run)
+        self.tool(*check)
+        self.write("new", "update")
+        self.commit("revision two")
+        self.assertIn("stale", self.tool(*check, status=1))
+        for n, reason in [(3, "quota"), (4, "auth"), (1, "fail")]:
+            cli.write_text(f"#!/bin/sh\nexit {n}\n")
+            self.tool(*run, status=1)
+            self.assertEqual(json.loads(report.read_text())["reason"], reason)
+            self.tool(*check, status=1)
+
+    def test_smoke(self):
+        data = dict(fee=0, remaining="2999|3001", accepted="no", coupons_block="no",
+                    sources=["wiki/spec/pricing.md", "wiki/facts/pricing.md", "wiki/questions/0002-coupons.md"])
+        cli = self.client("test -f AGENTS.md && test ! -e ../eval && echo '" + json.dumps(data) + "'")
+        self.tool("smoke", "--cmd", cli)
+        data.update(accepted="yes")
+        self.tool("smoke", "--cmd", self.client("echo '" + json.dumps(data) + "'"), status=1)
+
+    def test_freshness(self):
+        import shutil
+        root = self.repo / "example"
+        shutil.copytree(test_process.ROOT / "examples/project-wiki", root)
+        self.write("fee", "a\nb\nc\nd\ne\nf\n")
+        self.commit("cited")
+        rev = self.run_cmd("git", "rev-parse", "HEAD").strip()
+        page = root / "wiki/facts/pricing.md"
+        page.write_text(page.read_text().split("Code:")[0] + f"Code: demo/fee:3@{rev}\n")
+        check = ("python3", "-I", root / "tools/check_wiki.py", "--repo", "demo=.", "--fresh")
+        self.write("fee", "import\na\nb\nc\nd\ne\nf\n")
+        self.commit("line shift")
+        self.assertNotIn("stale", self.run_cmd(*check))
+        self.write("fee", "import\na\nb\nc\nother\ne\nf\n")
+        self.commit("nearby edit")
+        self.assertIn("stale", self.run_cmd(*check))

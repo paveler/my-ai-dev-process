@@ -17,7 +17,7 @@ Run from the Git repository root. The examples use `origin/main`. Replace it wit
 
 Exit code 0 means the command finished successfully. Budget violations, missing reasons, and Git read errors return 1. Invalid arguments return 2. A successful `review` or `round` command does not authorize a merge.
 
-`--spec`, `--challenge`, and `--tests` are mutually exclusive. Repeat `--path` to select multiple paths except with `--tests`. Without `--kimi` the command stays local. External review needs the bundled profile. The client's exit status is separate from the review verdict.
+`--spec`, `--challenge`, and `--tests` are mutually exclusive. Repeat `--path` to select multiple paths except with `--tests`. Without `--kimi` or `--adapter` the command stays local. Kimi uses the bundled profile. The client's exit status is separate from the review verdict.
 
 Install the [local commit check](public.md) separately. Use the [handoff checklist](done/SKILL.md) before delivery.
 
@@ -30,7 +30,7 @@ Install the [local commit check](public.md) separately. Use the [handoff checkli
    Test-change: tests/test_delivery.py — The owner approved a new threshold of 3500 RUB.
    ```
 
-3. Verify the reason manually. The script searches non-merge commits on the branch. An old explanation may be unrelated to a later edit of the same file.
+3. Verify the reason manually. The trailer must appear on the last edit to this path or a descendant commit. Reference the decision when the requirement changes. Keep private references in the wiki. A refactor can explain how the replacement covers the old check.
 
 Use the old path for deletions and moves. The check treats renames as deletion plus addition. Use UTF-8 paths without line breaks. The check stops if it cannot parse a path.
 
@@ -45,3 +45,45 @@ python3 -I -m unittest discover -s tests -v
 ```
 
 Tests use temporary Git repositories and synthetic data. They require no network access.
+
+## Acceptance evidence
+
+`check BASE` compares the committed spec trees (`wiki/spec` and `examples/project-wiki/wiki/spec`) with the merge base. An implementation PR cannot change them, even by retaining `status: approved`. Use a separate owner-reviewed spec change, then rebase. Protect that approval path and the CI configuration with repository permissions. Load the runner from a protected revision in a separate job without secrets. A contributor who controls the runner, the approval ref or the stored verdict can forge evidence.
+
+Select the target explicitly to run candidate code. The plain diff check never executes it.
+
+```sh
+python3 -I harness/run.py coverage origin/main --target demo --report /tmp/demo.json
+python3 -I harness/run.py check origin/main --target atdd --report /tmp/quotes.json
+```
+
+The demo runner recreates the exercise and instruments calls in its final suite. The ATDD runner reads stdout from the committed CLI. Both use the approved table at the supplied base and report code and spec commits, target, expected and observed values, failures and omissions. Any missing or incorrect price fails. A report is output only. CI selects the required targets. The intentionally incomplete demo runs as a regression test and blocks changes to `demo.py` until all six observations exist.
+
+For a separate wiki, give the owner-approved Markdown page one executable case block. Keep commands small and deterministic. This example expects a trailing newline.
+
+```acceptance
+[{"case":"boundary","argv":["python3","-I","rate.py","3000"],"stdout":"0\n","exit":0}]
+```
+
+```sh
+python3 -I harness/run.py check origin/main --wiki ../wiki --approved "$OWNER_SHA" --spec-path wiki/spec/rate.md --report /tmp/rate.json
+```
+
+The approved page must match wiki HEAD and the working file. The runner starts each command in a disposable clone at the code commit. It compares exact text and exit status. Timeout or launch failure leaves a missing case. Use a dedicated worker for execution. A temporary directory provides no sandbox. Only the owner or trusted CI supplies the approved commit, required pages and commands. Plain prose still needs manual verification.
+
+## Review evidence
+
+```sh
+python3 -I harness/run.py review origin/main --adapter cmd --cmd /opt/team/reviewer --artifact /tmp/review.json
+python3 -I harness/run.py check origin/main --require-review /tmp/review.json
+```
+
+An approved executable reads the prompt and diff on stdin in a temporary directory. Exit zero and exactly `No findings.` means clean. Other text means open. Exit 3 denotes quota, 4 authorization, other failures and empty output mean unavailable. `--adapter kimi` and `--kimi` use the read-only profile. The default output is under `~/.local/state/ai-review/`. Use an explicit path outside the checkout to transfer a verdict via trusted CI storage. Protect access because findings may quote the diff.
+
+The gate compares the merge base, HEAD and diff digest. Only a clean full review qualifies. Partial runs, findings and unavailable reviews cannot pass. Record reproduction and disposition in the note and reproduced fields of the review record, preserving the original findings. Recheck the final diff. A matching JSON file proves consistency only. Its origin must be verified separately. The local round counter cannot approve a revision.
+
+## Fresh session
+
+`python3 -I harness/run.py smoke --cmd /opt/team/fresh-session` copies only the sample wiki, sets a temporary HOME and pipes a fixed question to an executable. Configure it for a fresh, read-only session with no previous conversation. It returns JSON with the [four evaluation fields](../examples/eval/) and a `sources` array of paths. The check rejects edits, wrong answers and missing sources. Review citation quality yourself. Offline tests exercise the protocol with a stub.
+
+`python3 -I examples/project-wiki/tools/check_wiki.py --repo demo=. --fresh` warns when a current fact cites a commit outside HEAD history or the surrounding fragment disappeared. A simple line shift is fine. Mark historical facts `status: historical` to retain only the original citation check. Warnings require human interpretation.

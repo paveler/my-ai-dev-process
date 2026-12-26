@@ -18,10 +18,24 @@ jobs:
         shell: bash
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
-        run: git show "$BASE:harness/run.py" | python3 -I - check "$BASE"
+        run: |
+          trusted=$(mktemp -d)
+          git archive "$BASE" harness | tar -x -C "$trusted"
+          python3 -I "$trusted/harness/run.py" check "$BASE" --target atdd --report "$RUNNER_TEMP/coverage.json"
+          if ! git diff --quiet "$BASE"...HEAD -- demo.py; then
+            python3 -I "$trusted/harness/run.py" check "$BASE" --target demo
+          fi
+      - name: Replay the complete example on push
+        if: github.event_name == 'push'
+        run: python3 -I harness/run.py coverage HEAD --target atdd --report "$RUNNER_TEMP/coverage.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: atdd-observations
+          path: ${{ runner.temp }}/coverage.json
       - name: Instruction budget
         run: python3 -I harness/run.py budget
       - name: Verify wiki references against Git history
-        run: python3 -I examples/project-wiki/tools/check_wiki.py --repo demo=.
+        run: python3 -I examples/project-wiki/tools/check_wiki.py --repo demo=. --fresh
       - name: Run integration tests in disposable repositories
         run: python3 -I -m unittest discover -s tests -v
