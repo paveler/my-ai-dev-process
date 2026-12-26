@@ -2,7 +2,9 @@
 import argparse
 
 
-def fee(total):
+def fee(total, express=False):
+    if express:
+        return 500
     return 0 if total >= 3000 else 300
 
 
@@ -13,3 +15,4 @@ if __name__ == "__main__":
     if args.total < 0:
         parser.error("Order total must be nonnegative")
     print(f"Standard {fee(args.total)} RUB")
+    print(f"Express {fee(args.total, express=True)} RUB")
