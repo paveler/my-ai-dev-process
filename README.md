@@ -4,7 +4,7 @@ I want to be able to switch models tomorrow and pick up where I left off. That's
 
 ![The owner and agent define the work. A coding agent builds and tests it. A different model family reviews it. The product owner accepts the result. All four stages share a Git wiki.](assets/workflow.svg)
 
-**[Explore the example wiki](examples/project-wiki/)** · [Read the agent instructions](examples/project-wiki/AGENTS.md) · [Start your own wiki](examples/project-wiki/#start-an-empty-wiki)
+**[Explore the example wiki](examples/project-wiki/)** · [Read the agent instructions](examples/project-wiki/AGENTS.md) · [Start your own wiki](examples/project-wiki/#start-an-empty-wiki) · [Engineering practices](#engineering-practices-in-action)
 
 ## Principles
 
@@ -45,6 +45,24 @@ Imagine a small online store. The owner wants to add express shipping and keep s
 1. The agent saves the [request](examples/project-wiki/raw/briefs/2026-12-24-express.md) and [asks about the boundary](examples/project-wiki/wiki/questions/0001-boundary.md). The answer determines whether a customer pays an extra 300 RUB.
 2. The owner [confirms](examples/project-wiki/raw/answers/2026-12-25-boundary.md) the help page is wrong. The agent records the [decision](examples/project-wiki/wiki/decisions/0001-boundary.md) and writes [six acceptance examples](examples/project-wiki/wiki/spec/pricing.md).
 3. The implementation passes all its tests. The agent compares the [actual test calls](examples/project-wiki/wiki/facts/pricing.md) with the spec. **Only four of six examples ran.** The [acceptance page](examples/project-wiki/wiki/stages/01-pricing.md) gives the next session two specific checks to run.
+
+## Engineering practices in action
+
+The same [pricing table](examples/project-wiki/wiki/spec/pricing.md) does three jobs. It defines the feature, makes the disputed boundary concrete, and supplies the expected prices for a test that runs in CI.
+
+| Practice | How I use it | Where to check |
+|---|---|---|
+| Spec-driven development (SDD) | Review and approve behavior before coding. Keep the spec in the wiki for future changes. | [Spec review](harness/process.md#reviewing-a-spec-before-coding) → [approved spec](examples/project-wiki/wiki/spec/pricing.md) |
+| Acceptance test-driven development (ATDD) | Agree on what the shopper should see. Run the acceptance test before adding express shipping, then run it unchanged. | [Failing test](https://github.com/paveler/my-ai-dev-process/commit/d330f07483fe0c126f77fa8c46d85145001b5bdf) → [implementation](https://github.com/paveler/my-ai-dev-process/commit/f66edc92aa84826c45e93f3a69402e5a8d16e15a) · [replay](examples/atdd/#replay-both-revisions) |
+| Specification by example | Settle what “free from 3,000” means with orders one ruble below, at, and above the threshold. | [Owner's answer](examples/project-wiki/raw/answers/2026-12-25-boundary.md) → [six examples](examples/project-wiki/wiki/spec/pricing.md) |
+| Test-driven development for bug fixes | Reproduce the failure with a regression test. Fix the code and rerun the same test. | [Bug-fix rule](AGENTS.md#implementation) · [failing and passing runs](demo.py#L77-L85) |
+| Architecture decision records (ADRs) | Preserve the alternatives, who decided, and what the choice implies for the design. | [Decision 0001](examples/project-wiki/wiki/decisions/0001-boundary.md) |
+| Context engineering | Give each session a map, load task-specific guides on demand, and check instruction size. | [Workspace layout](harness/process.md#workspace-layout) · [budget check](harness/commands.md#before-committing) |
+| Differential testing | Compare two implementations on identical inputs. Inspect persisted state even when responses match. | [Run the comparison](examples/migration/) |
+| Adversarial review | Ask a fresh reviewer for a counterexample, then try to reproduce it. | [Challenge a decision](harness/review.md#challenge-the-decision-itself) |
+| Agent evaluations | Compare two instruction sets on the same task and track accuracy, time, and tokens. | [Paired experiment and scoring script](examples/eval/) |
+
+Run the [ATDD exercise](examples/atdd/) from the repository root with `python3 -I tests/test_acceptance.py -v`. It checks both rates at all three totals. The [original demo](examples/delivery.md) deliberately leaves two cases untested so you can see how a passing suite can still fall short of the spec.
 
 ## Keeping the wiki useful
 
