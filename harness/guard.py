@@ -58,6 +58,12 @@ def dirty():
             print(f"Warning: uncommitted test or possible inline test excluded: {path}", file=sys.stderr)
 
 
+# Ignore braces and exit keywords inside single-line literals. This remains
+# a heuristic, not a parser for multiline strings or language-specific syntax.
+LITERAL = re.compile(r"""'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`""")
+EXIT = re.compile(r"\b(?:break|continue|return(?!\s+(?:await\s+)?expect\s*\())\b")
+
+
 def flags(path, patch):
     skip = SKIP.get(PurePosixPath(path).suffix)
     is_test = is_test_path(path)
@@ -80,6 +86,7 @@ def flags(path, patch):
         text = line[1:].strip()
         if not text or text.startswith(("//", "# ", "/*", "* ")):
             continue
+        code = LITERAL.sub("''", text).split("//", 1)[0]
         if line[0] != "-":
             if path.endswith(".py"):
                 indent = len(line[1:]) - len(line[1:].lstrip())
@@ -89,20 +96,20 @@ def flags(path, patch):
                 if re.match(r"(?:async )?def test_\w+\s*\(", text):
                     inline, python_indent = True, indent
             elif re.search(r"#\[(?:\w+::)?test\b|@(?:Test|ParameterizedTest)\b|"
-                         r"\b(?:it|test)\s*\(|\bfunc Test\w+|def test_\w+", text):
+                         r"\b(?:it|test)(?:\.\w+)*\s*\(|\bfunc Test\w+", code):
                 inline = True
                 braces = 0
             if inline:
-                braces += text.count("{") - text.count("}")
-        if inline or (is_test and not path.endswith(".py")):
-            if line[0] == "+" and re.search(r"\b(?:return|continue|break)\b", text):
+                braces += code.count("{") - code.count("}")
+        if inline:
+            if line[0] == "+" and EXIT.search(code):
                 found.add("early test exit")
         if existing and (is_test or inline):
             if line[0] in "+-" and re.search(
                     r"\b(?:[A-Z][A-Z_0-9]+|const|static|final|return_value|side_effect|"
                     r"mockReturnValue\w*|mockResolvedValue\w*|mockImplementation\w*)\b", text):
                 found.add("changed test constant or mock")
-        if not path.endswith(".py") and line[0] != "-" and braces <= 0 and "}" in text:
+        if not path.endswith(".py") and line[0] != "-" and braces <= 0 and "}" in code:
             inline = False
         if line[0] == "+":
             if skip and skip.search(text):

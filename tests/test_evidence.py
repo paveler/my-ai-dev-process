@@ -31,6 +31,17 @@ class Evidence(unittest.TestCase):
         for name in paths:
             self.assertIn(name, out)
 
+    def test_helper_and_returned_expectation(self):
+        self.write("ui/fee.test.ts", "function helper() { return 2; }\nit('price', () => {\n    return expect(helper()).toBe(2);\n});\n")
+        self.write("tests/helper.rs", "fn helper() -> i32 { return 2; }\n")
+        self.commit("new tests and helpers")
+        self.tool("check", "main")
+
+    def test_quoted_brace(self):
+        self.write("inline.rs", '#[test]\nfn price() {\n    let text = "}";\n    return;\n}\n')
+        self.commit("return after a literal brace")
+        self.assertIn("early test exit", self.tool("check", "main", status=1))
+
     def test_new_constant(self):
         self.write("tests/test_rate.py", "EXPECTED = 0\ndef test_rate():\n    assert rate() == EXPECTED\n")
         self.commit("new coverage")
