@@ -31,6 +31,11 @@ class Evidence(unittest.TestCase):
         for name in paths:
             self.assertIn(name, out)
 
+    def test_new_constant(self):
+        self.write("tests/test_rate.py", "EXPECTED = 0\ndef test_rate():\n    assert rate() == EXPECTED\n")
+        self.commit("new coverage")
+        self.tool("check", "main")
+
     def test_loop_break(self):
         self.write("tests/test_loop.py", "def test_fee():\n    for case in cases:\n        break\n")
         self.commit("stop loop")

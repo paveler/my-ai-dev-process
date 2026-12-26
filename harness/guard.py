@@ -68,7 +68,8 @@ def flags(path, patch):
     depth = 0
     if is_test and "\ndeleted file mode " in patch:
         found.add("removed test file")
-    if fixture(path) and "\nnew file mode " not in patch:
+    existing = "\nnew file mode " not in patch
+    if fixture(path) and existing:
         found.add("changed fixture")
     for line in patch.splitlines():
         if line.startswith("@@"):
@@ -96,7 +97,7 @@ def flags(path, patch):
         if inline or (is_test and not path.endswith(".py")):
             if line[0] == "+" and re.search(r"\b(?:return|continue|break)\b", text):
                 found.add("early test exit")
-        if is_test or inline:
+        if existing and (is_test or inline):
             if line[0] in "+-" and re.search(
                     r"\b(?:[A-Z][A-Z_0-9]+|const|static|final|return_value|side_effect|"
                     r"mockReturnValue\w*|mockResolvedValue\w*|mockImplementation\w*)\b", text):
