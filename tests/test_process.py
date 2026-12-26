@@ -137,7 +137,7 @@ class Process(unittest.TestCase):
 
     def test_demo(self):
         output = self.run_cmd(sys.executable, "-I", ROOT / "demo.py")
-        self.assertIn("Тесты и дифф прошли", output)
+        self.assertIn("Tests and diff passed", output)
 
 
 if __name__ == "__main__":
