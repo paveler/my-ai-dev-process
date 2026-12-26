@@ -1,0 +1,9 @@
+# Для добавления разрешённых материалов перечисляйте безопасные пути явно.
+raw/**
+!raw/MANIFEST.md
+!raw/briefs/
+!raw/answers/
+!raw/briefs/2026-12-24-express.md
+!raw/answers/2026-12-25-boundary.md
+__pycache__/
+*.pyc
