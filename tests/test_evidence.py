@@ -42,6 +42,15 @@ class Evidence(unittest.TestCase):
         self.commit("return after a literal brace")
         self.assertIn("early test exit", self.tool("check", "main", status=1))
 
+    def test_suite_registration_and_setup(self):
+        self.write("ui/first.test.ts", "describe('rates', () => {\n  return;\n});\n")
+        self.write("ui/setup.test.ts", "beforeEach(() => {\n  return;\n});\n")
+        self.write("RateTest.java", "@BeforeEach\nvoid setUp() {\n  return;\n}\n")
+        self.commit("interrupt registration and setup")
+        out = self.tool("check", "main", status=1)
+        for path in ("ui/first.test.ts", "ui/setup.test.ts", "RateTest.java"):
+            self.assertIn(path, out)
+
     def test_new_constant(self):
         self.write("tests/test_rate.py", "EXPECTED = 0\ndef test_rate():\n    assert rate() == EXPECTED\n")
         self.commit("new coverage")

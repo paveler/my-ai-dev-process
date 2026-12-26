@@ -169,7 +169,7 @@ Test-change: tests/test_delivery.py — The May 15 pricing decision raised the f
 ## Limits
 
 - `check` and `review` use committed changes from the merge base to `HEAD`. The guard warns about local test edits. They stay outside the diff.
-- Test detection uses patterns in Python, JS/TS, Rust, Go, Java, and Kotlin. It can miss indirect changes or flag a harmless move. A commit message alone cannot establish correctness.
+- Test detection uses patterns in Python, JS/TS, Rust, Go, Java, and Kotlin. It recognizes common test functions, suite callbacks and setup hooks. Custom wrappers, multiline literals and nested helpers can produce misses or false alarms. A commit message alone cannot establish correctness.
 - Only reviews recorded with `round` count. The counter stays in your local Git directory. Export the independent verdict separately.
 - The budget checks regular `AGENTS.md` files in Git. Client preferences, symlinks, and instruction overrides are outside its scope.
 - Checks run locally by default. **`review … --kimi` sends the diff to an external model** through the configured Kimi Code CLI. Inspect [what gets sent](harness/review.md#run-a-review-from-the-terminal) and confirm that your team permits it first.

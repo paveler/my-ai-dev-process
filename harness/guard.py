@@ -95,8 +95,9 @@ def flags(path, patch):
                     inline, python_indent = False, None
                 if re.match(r"(?:async )?def test_\w+\s*\(", text):
                     inline, python_indent = True, indent
-            elif re.search(r"#\[(?:\w+::)?test\b|@(?:Test|ParameterizedTest)\b|"
-                         r"\b(?:it|test)(?:\.\w+)*\s*\(|\bfunc Test\w+", code):
+            elif not inline and re.search(
+                    r"#\[(?:\w+::)?test\b|@(?:Test|ParameterizedTest|Before(?:Each|All)?)\b|"
+                    r"\b(?:it|test|describe|beforeEach|beforeAll)(?:\.\w+)*\s*\(|\bfunc Test\w+", code):
                 inline = True
                 braces = 0
             if inline:
