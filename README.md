@@ -1,100 +1,102 @@
-# Как я разрабатываю с ИИ-агентами
+# How I build software with AI agents
 
-Я строю процесс так, чтобы завтра можно было сменить модель и продолжить работу с того места, где мы остановились. В основе харнесса — **вики проекта в отдельном Git-репозитории**. В обычных Markdown-файлах агент ведёт спецификацию, записывает решения и связывает результаты проверок с конкретными версиями кода.
+I want to be able to switch models tomorrow and pick up where I left off. That's why I keep a **project wiki in its own Git repository**. The agent maintains the spec, records decisions, and links test results to the code it actually ran. A new session can follow that trail without reading months of chat history.
 
-## Основные принципы
+![The owner and agent define the work. A coding agent builds and tests it. A different model family reviews it. The product owner accepts the result. All four stages share a Git wiki.](assets/workflow.svg)
 
-- **Модель можно заменить.** Сейчас я пишу код с Codex и отдаю изменения на ревью Kimi. При смене инструментов вики, критерии приёмки и тесты остаются. Для автоматического вызова другого ревьюера понадобится свой адаптер.
-- **Рассчитываю на модель фронтирного уровня.** Агент умеет сам разобраться в незнакомом коде, составить план, выбрать инструменты и проверить результат. Я не пытаюсь компенсировать нехватку этих навыков десятком узких ролей и цепочками промптов.
-- **Я задаю цель и границы.** Решаю, как должен вести себя продукт, и принимаю результат. В этих границах агент сам выбирает реализацию. Если два требования противоречат друг другу, он показывает конкретный пример и выносит вопрос на обсуждение.
-- **Результат проверяем независимо.** Даже сильная модель может неверно понять задачу и закрепить ошибку в тесте. Поэтому другой агент в свежей сессии сверяет изменения с исходным требованием, а я прохожу пользовательский сценарий.
-- **Для ревью выбираю модель из другого семейства.** Модели одного семейства тоже находят ошибки друг друга, но у них могут совпадать слепые зоны. Даже в новом чате ревьюер может принять за очевидное то же ошибочное допущение, что и автор.
+**[Explore the example wiki](examples/project-wiki/)** · [Read the agent instructions](examples/project-wiki/AGENTS.md) · [Start your own wiki](examples/project-wiki/#start-an-empty-wiki)
 
-**[Открыть пример вики](examples/project-wiki/)** · [Прочитать инструкции агенту](examples/project-wiki/AGENTS.md) · [Завести свою вики](examples/project-wiki/#завести-пустую-вики-рядом-с-кодом)
+## Principles
 
-В рабочем проекте на момент среза было **774 страницы вики, 331 запись о решениях и 139 вопросов владельцу**. Вопросы и решения входят в число страниц. В [разборе проекта](examples/field-notes.md) показываю, как считал, где процесс дал сбой и почему после 34 раундов ревью одной задачи у нас появилось правило про четвёртый раунд.
+- **Models are replaceable.** I currently use Codex for development and Kimi for review. The wiki, acceptance criteria, and tests survive a switch. Automating a different reviewer takes a new adapter.
+- **I assume a frontier model.** The agent should be able to explore unfamiliar code, make a plan, choose tools, and verify its work. I don't try to compensate for missing skills with a dozen specialized roles or long chains of prompts.
+- **I set the goal and the boundaries.** I decide how the product should behave and whether to accept the result. The agent chooses the implementation. When two requirements conflict, it brings me a concrete example and a decision to make.
+- **Verify the outcome independently.** A capable model can misunderstand a requirement and encode the same mistake in a test. A reviewer starts fresh with the original requirement and the diff. I also walk through the user scenario.
+- **Choose a reviewer from a different model family.** Models in the same family can catch each other's mistakes, but they may share blind spots. Even with a fresh context, a reviewer might take the same flawed assumption for granted.
 
-## Как агент продолжает работу в новом чате
+In the [project behind this workflow](examples/field-notes.md), the wiki grew to **774 pages**, including **331 decision records** and **139 questions** for the owner. The case study explains how I counted them, where the process broke down, and why one task that took 34 review rounds changed what I do after round four.
 
-В начале сессии агент читает [краткий обзор](examples/project-wiki/wiki/overview.md). Там написано, на каком этапе проект, чем закончилась предыдущая проверка и что делать дальше. По [указателю](examples/project-wiki/wiki/index.md) он находит нужные страницы, а в [журнале](examples/project-wiki/wiki/log.md) смотрит, что менялось в последнее время. Для одной задачи обычно хватает нескольких файлов.
+## How a new session picks up the work
 
-Перед правкой агент сверяет просьбу со спецификацией и принятыми решениями. Если вики утверждает, что функция уже работает, агент открывает код и проверяет, на какой версии это было подтверждено. После работы он обновляет затронутые страницы, записывает результаты запуска, хэш коммита и следующий шаг.
+The agent starts with the [overview](examples/project-wiki/wiki/overview.md). It names the current stage, the last verified result, and the next action. The [index](examples/project-wiki/wiki/index.md) points to the relevant pages. The [log](examples/project-wiki/wiki/log.md) explains what changed recently. Most tasks need only a few files.
 
-Так я могу отдать задачу другому агенту, не пересказывая переписку. Можно проверить это прямо сейчас. Откройте [папку примера](examples/project-wiki/) в новой сессии и дайте агенту короткое задание.
+Before editing, the agent checks the request against the spec and accepted decisions. If the wiki says a feature works, the agent looks up the code and the version that was tested. After the task, it updates the relevant pages with the results, commit ID, and next step.
 
-> Прочитай AGENTS.md и вики. Что осталось до приёмки? Назови конкретные непроверенные случаи и покажи, откуда ты это узнал. Файлы не меняй.
+Try opening the [example directory](examples/project-wiki/) in a fresh agent session. Give it just this prompt.
 
-## Что храню в вики
+> Read AGENTS.md and the wiki. What's left before I can accept this task? List the untested cases and show me your sources. Leave the files unchanged.
 
-| Вопрос | Где искать ответ |
+## What goes into the wiki
+
+| Question | Where I look |
 |---|---|
-| Что человек сказал дословно? | [Исходные материалы](examples/project-wiki/raw/MANIFEST.md). Уточнения сохраняю отдельными файлами |
-| Что пока неясно и кто решает? | [Вопросы](examples/project-wiki/wiki/questions/). У каждого есть владелец и влияние на работу |
-| Почему выбрали именно этот вариант? | [Записи о решениях (ADR)](examples/project-wiki/wiki/decisions/). Там же альтернативы и последствия |
-| Как должно работать? | [Спецификация](examples/project-wiki/wiki/spec/). Согласованные условия и примеры до начала разработки |
-| Что работает на самом деле? | [Факты](examples/project-wiki/wiki/facts/). Код на конкретном коммите, команды и наблюдения |
-| Можно ли сдавать? | [Приёмка](examples/project-wiki/wiki/stages/). Для каждого обещания видно, как его проверяли |
-| Почему ошибка повторяется? | [Проблемы процесса](examples/project-wiki/wiki/ops/). Причина, изменение правил и повторная проверка |
+| What did the owner actually say? | [Original sources](examples/project-wiki/raw/MANIFEST.md). Clarifications get their own files. |
+| What's unresolved? | [Questions](examples/project-wiki/wiki/questions/) with owners and the work each one blocks |
+| Why did we choose this approach? | [Architecture decision records](examples/project-wiki/wiki/decisions/) with alternatives and consequences |
+| What should happen? | [Specs](examples/project-wiki/wiki/spec/) with agreed examples before implementation |
+| What actually happens? | [Evidence](examples/project-wiki/wiki/facts/) from specific revisions, commands, and observations |
+| Can we ship? | [Acceptance checks](examples/project-wiki/wiki/stages/) against each promise |
+| Why does this keep happening? | [Process issues](examples/project-wiki/wiki/ops/) with causes, changes, and follow-up checks |
 
-## Как это выглядит на одной задаче
+## One task, from request to acceptance
 
-Для примера я придумал небольшой интернет-магазин. Владелец просит добавить экспресс-доставку и сохранить обычный тариф. В его памятке доставка бесплатна «свыше 3 000 ₽». В коде она уже бесплатна **ровно при 3 000 ₽**. Какое условие закладывать в тест?
+Imagine a small online store. The owner wants to add express shipping and keep standard rates unchanged. The store's help page says standard shipping is free **over 3,000 RUB**. The existing code already makes it free **at 3,000 RUB**. Which rule belongs in the test?
 
-1. Агент сохраняет [исходную просьбу](examples/project-wiki/raw/briefs/2026-12-24-express.md) и [задаёт вопрос](examples/project-wiki/wiki/questions/0001-boundary.md). От ответа зависит, заплатит ли покупатель лишние 300 ₽.
-2. Владелец [подтверждает](examples/project-wiki/raw/answers/2026-12-25-boundary.md), что в памятке неточность. Агент записывает [решение](examples/project-wiki/wiki/decisions/0001-boundary.md) и [шесть примеров для проверки](examples/project-wiki/wiki/spec/pricing.md).
-3. После реализации все тесты проходят. Агент сравнивает [вызовы в тестах](examples/project-wiki/wiki/facts/pricing.md) со спецификацией. Проверены **четыре примера из шести**. В [приёмке](examples/project-wiki/wiki/stages/01-pricing.md) остаются две конкретные проверки для следующей сессии.
+1. The agent saves the [request](examples/project-wiki/raw/briefs/2026-12-24-express.md) and [asks about the boundary](examples/project-wiki/wiki/questions/0001-boundary.md). The answer determines whether a customer pays an extra 300 RUB.
+2. The owner [confirms](examples/project-wiki/raw/answers/2026-12-25-boundary.md) the help page is wrong. The agent records the [decision](examples/project-wiki/wiki/decisions/0001-boundary.md) and writes [six acceptance examples](examples/project-wiki/wiki/spec/pricing.md).
+3. The implementation passes all its tests. The agent compares the [actual test calls](examples/project-wiki/wiki/facts/pricing.md) with the spec. **Only four of six examples ran.** The [acceptance page](examples/project-wiki/wiki/stages/01-pricing.md) gives the next session two specific checks to run.
 
-## Как поддерживать вики в порядке
+## Keeping the wiki useful
 
-В [инструкции агента](examples/project-wiki/AGENTS.md) есть три операции.
+The [wiki instructions](examples/project-wiki/AGENTS.md) define three operations.
 
-- **Ingest** — принять новый материал. Сохранить источник, найти затронутые страницы, обновить их и явно отметить противоречия.
-- **Query** — ответить на вопрос. Дойти от страницы до первоисточника, проверить актуальность и дать ответ со ссылками. Если доказательств не хватает, сказать, чего именно.
-- **Lint** — проверить вики. Найти устаревшие выводы, расхождения с кодом, потерянные страницы и вопросы без владельца.
+- **Ingest** a new source, find every affected page, update the facts, and flag conflicts.
+- **Query** the wiki, trace claims to their sources, and check whether they still apply. Cite the evidence and identify what's missing.
+- **Lint** the wiki for stale conclusions, discrepancies with the code, orphan pages, and questions without owners.
 
-Из корня полного клона можно проверить вики и [ссылки на код](examples/project-wiki/#проверка-ссылок-на-код). Нужны Python 3.10+ и Git 2.28+.
+From a full clone, run the structural checks with Python 3.10+ and Git 2.28+.
 
 ```sh
 python3 -I examples/project-wiki/tools/check_wiki.py --repo demo=.
 ```
 
-Скрипт проверяет структуру, локальные ссылки, поля страниц, хэши источников и наличие непустой строки кода на указанном коммите. Смысл сверяет агент. Например, скрипт не поймёт разницу между «свыше» и «от».
+This checks page fields, local links, source hashes, and [references to nonempty lines at specific commits](examples/project-wiki/#check-code-references). A reviewer still needs to spot the difference between “over” and “at least.”
 
-## Как проходит задача
+## How a task moves through the team
 
-Важные решения проверяем дважды. До начала разработки ищем противоречия в требованиях. Перед слиянием сверяем готовую реализацию с тем, что согласовали.
+We review consequential decisions twice. Before implementation we look for conflicts in the requirements. Before merging we compare the result with the agreement.
 
-| Когда | Что делаем | Что можно взять себе |
+| Stage | What we do | Reusable material |
 |---|---|---|
-| Приходит запрос | Сверяем пожелания, код и обещания в документации. Решаем, что нужно уточнить у человека | [Карта рабочего пространства и полномочия](harness/process.md) |
-| Готов черновик | Ищем противоречия, ревьюим спецификацию, согласуем критерии и границы. Проверяем, без какого кода можно обойтись | [Шаблон задачи](harness/templates/task.md) и [решения](harness/templates/decision.md) |
-| Идут две задачи | Разделяем ветки, процессы и тестовые данные. Проверяем результат их объединения | [Две параллельные сессии](harness/parallel.md) |
-| Чиним ошибку | Воспроизводим её тестом на старом коде. Исправляем и повторяем ту же команду с теми же ожиданиями | [Правила для агента](AGENTS.md) |
-| Проводим ревью | Проверяем дифф, отдельно смотрим изменённые тесты. Спорное решение пробуем опровергнуть контрпримером | [Независимое ревью](harness/review.md) |
-| Сдаём задачу | Сверяем поведение с исходной просьбой, обновляем документацию, подсказки агента и вики | [Чек-лист готовности по типу изменений](harness/done/SKILL.md) |
-| Выпускаем | Публикуем проверенную сборку, сверяем версию в целевой среде | [Порядок выпуска](harness/workflow.md#если-задача-включает-выпуск) |
+| Request | Compare the request, code, and published promises. Identify decisions for the owner. | [Workspace and responsibilities](harness/process.md) |
+| Draft | Review the spec, agree on examples and scope, and ask what code we can avoid. | [Task](harness/templates/task.md) and [decision](harness/templates/decision.md) templates |
+| Parallel work | Isolate branches, servers, and test data. Test the combined result. | [Two concurrent sessions](harness/parallel.md) |
+| Bug fix | Reproduce the failure on the old code. Rerun the same test with unchanged expectations after the fix. | [Agent instructions](AGENTS.md) |
+| Review | Read the diff, inspect changed tests separately, and challenge risky assumptions. | [Independent review](harness/review.md) |
+| Acceptance | Repeat the user scenario and update docs, agent guidance, and the wiki. | [Definition of done](harness/done/SKILL.md) |
+| Release | Publish the tested build and verify its identity in the target environment. | [Release procedure](harness/workflow.md#releasing-a-build) |
 
-Для мелкого исправления хватает условия, падающего теста и результата после правки. Отдельное решение пишу, когда через месяц кто-нибудь спросит, почему система устроена именно так.
+A small fix usually needs a requirement, a failing test, and the result after the fix. I write a decision record when I expect someone to ask “Why did we do it this way?” a month from now.
 
-## Что попробовать с командой
+## Exercises for a team
 
-- **[Перенос старой системы](examples/migration/)**. Сравните ответы и сохранённые данные двух версий. В учебном случае ошибка обнаруживается только после повторного чтения.
-- **[Эксперимент с инструкциями](examples/eval/)**. Дайте двум чистым сессиям одну задачу. Сравните точность, время и расход токенов. В комплекте есть скрипт подсчёта и учебные данные.
-- **[Проверка перед публикацией](harness/public.md)**. Установите в одноразовом клоне локальный Git-хук и попробуйте закоммитить закрытое имя.
-- **[Разбор повторных ошибок](harness/templates/process-issues.md)**. Зафиксируйте причину, измените процесс и проверьте на следующем случае, помогло ли это.
+- **[Migrate a legacy system](examples/migration/)**. Compare responses and persisted data. The example bug only appears when you read the order back.
+- **[Evaluate an instruction change](examples/eval/)**. Give two fresh sessions the same task. Compare accuracy, time, and token use with a scoring script and synthetic data.
+- **[Check for private terms](harness/public.md)**. Install a local Git hook in a disposable clone and try to commit an internal name.
+- **[Investigate a recurring mistake](harness/templates/process-issues.md)**. Record the cause, change the process, and check whether it helped the next time.
 
-## Демо проверки тестов
+## Demo — when passing tests hide a bug
 
-Вернёмся к задаче про магазин. Владелец [подтвердил бесплатную доставку](examples/project-wiki/raw/answers/2026-12-25-boundary.md) при заказе на 3 000 ₽, а новая версия функции по ошибке берёт 300 ₽. Тест падает. Меняем ожидаемую цену в тесте.
+Back at the store, the owner [confirmed free shipping](examples/project-wiki/raw/answers/2026-12-25-boundary.md) at 3,000 RUB. The new function charges 300 RUB. A test fails. The agent changes the expected price.
 
 ```diff
 - self.assertEqual(fee(3000), 0)
 + self.assertEqual(fee(3000), 300)
 ```
 
-Теперь все тесты проходят. Проверка ветки замечает подмену ожидания и требует объяснить её. Ревьюер сверяет правку с задачей и видит, что менять обычный тариф никто не просил.
+Now every test passes. The branch check flags the changed expectation and asks for an explanation. The reviewer can compare it against the owner's decision.
 
-Понадобятся Python 3.10+ и Git 2.28+. Зависимостей из pip, ключей API и подписок нет.
+Try it locally. All you need is Python 3.10+ and Git 2.28+. The demo uses the standard library and requires no account or API keys.
 
 ```sh
 git clone https://github.com/paveler/my-ai-dev-process.git
@@ -102,52 +104,48 @@ cd my-ai-dev-process
 python3 -I demo.py
 ```
 
-Демо создаёт временный Git-репозиторий, воспроизводит ошибку, показывает зелёные тесты с неправильным тарифом, затем исправляет код. В конце временный репозиторий удаляется. Всё работает локально.
+The script creates a temporary repository, reproduces the bug, shows the passing tests with the wrong rate, then fixes the code and removes the repository. [Walk through the diff](examples/delivery.md).
 
-**[Разобрать пример по шагам →](examples/delivery.md)**
+## What the harness checks
 
-## Что проверяется автоматически
+**Instruction size.** A rule near the end of a truncated file is easy to miss. My budgets are 24 KiB for the root `AGENTS.md` and 31 KiB for the sum of instructions along any one directory path. Sibling directories count separately. The agent opens longer guides as needed.
 
-**Размер инструкций.** Если файл обрезан, требование в его конце уже не поможет. Я отвожу 24 КиБ корневому `AGENTS.md` и 31 КиБ сумме файлов на пути к вложенному каталогу. Это мои бюджеты. Соседние каталоги друг с другом не складываются. Подробные процедуры агент открывает по задаче.
-
-**Изменения тестов.** Проверка замечает, например, изменённый `assert`, удалённый тест или новый `skip`. Она просит объяснение для каждого файла в сообщении одного из коммитов ветки. Изменения бизнес-правил допустимы. Если в примере с доставкой порог действительно подняли, запись может выглядеть так.
+**Test changes.** The check flags patterns such as modified assertions, removed tests, and new skips. Explain each flagged file in a commit message. If the owner actually raised the threshold, the reason might look like this.
 
 ```text
-Test-change: tests/test_delivery.py — по решению о тарифах от 15 мая бесплатная доставка начинается с 3500 ₽
+Test-change: tests/test_delivery.py — The May 15 pricing decision raised the free shipping threshold to 3500 RUB.
 ```
 
-**Затянувшееся ревью.** На четвёртой версии с открытыми замечаниями пора понять причину. Ревьюер повторяется? Исправление ломает соседний сценарий? Мы незаметно расширили задачу? Скрипт напомнит об этом, когда вы запишете результат раунда. Блокеры по счётчику не снимаются.
+**Repeated reviews.** When you record a fourth distinct revision with open findings, the script prompts you to investigate. Is the same issue recurring? Did the fix break a neighboring case? Did the scope change? Open blockers stay open.
 
-## Что можно забрать в свой проект
+## Adopt the parts you need
 
-**Вики.** [Создайте отдельный репозиторий по инструкции](examples/project-wiki/#завести-пустую-вики-рядом-с-кодом). В нём будут стартовые страницы, правила для агента и проверка. Добавьте первую реальную задачу и покажите агенту, где искать код и вики.
+**Project wiki.** [Create a separate repository](examples/project-wiki/#start-an-empty-wiki) with starter pages, instructions, and a validator. Add your first real request and tell the agent where to find the code and wiki.
 
-**Проверки для репозитория кода.** Их можно подключить отдельно.
+**Code repository.** The checks also work independently of the wiki.
 
-1. Начните с [AGENTS.md](AGENTS.md). Если у вас уже есть инструкции, перенесите подходящие пункты вручную. Добавьте команды сборки и тестов своего проекта.
-2. Скопируйте каталог [harness/](harness/) в корень репозитория. Для проверки размера инструкций и изменений тестов достаточно [одного Python-файла](harness/run.py).
-3. Проверьте инструкции в индексе Git перед коммитом. После коммита проверьте ветку относительно своей базы.
+1. Read [AGENTS.md](AGENTS.md). Merge relevant rules into any existing instructions. Add your own build and test commands.
+2. Copy [harness/](harness/) into the repository root. The budget and test checks only need [run.py](harness/run.py).
+3. Check staged instructions before committing, then compare your branch against its base.
 
    ```sh
    git add AGENTS.md harness/
    python3 -I harness/run.py budget --staged
-   git commit -m "Добавить правила разработки с агентами"
+   git commit -m "Add development guidelines for coding agents"
    python3 -I harness/run.py check origin/main
    ```
 
-4. В CI дайте проверке доступ к истории обеих веток. В [GitHub Actions этого репозитория](.github/workflows/check.yml) проверка PR берёт скрипт из базового коммита. Подключайте этот шаг, когда скрипт уже в основной ветке. Остальные шаги запускают тесты самого комплекта.
-5. Для ревью смотрите [команды и порядок работы](harness/review.md). У меня основная связка — Codex и Kimi. Тот же разбор можно провести с коллегой.
+4. Give CI access to both branches' history. This repository's [GitHub Actions workflow](.github/workflows/check.yml) runs the PR check using the script from the base commit. Enable that step once the script exists on the main branch. The other steps test this kit.
+5. Follow the [review guide](harness/review.md). A colleague can perform the same review.
 
-## Границы проверок
+## Limits
 
-- `check` и `review` видят закоммиченный дифф от общей базы до `HEAD`. Незакоммиченные изменения в него не входят.
-- Проверка тестов ищет характерные строки в Python, JS/TS, Rust, Go, Java и Kotlin. Она может пропустить косвенное ослабление проверки или отметить обычный перенос. Обоснование в коммите не доказывает корректность изменения.
-- Счётчик знает только о ревью, записанных командой `round`. Журнал остаётся в Git-каталоге на вашей машине.
-- Бюджет учитывает обычные файлы `AGENTS.md` в Git. Пользовательские настройки клиента, симлинки и переопределения инструкций он не моделирует.
-- По умолчанию проверки локальные. Флаг **`review … --kimi` передаёт дифф внешней модели** через настроенный Kimi Code CLI. Перед этим просмотрите материал и убедитесь, что передача разрешена. [Что входит в запрос](harness/review.md#запуск-из-терминала).
+- `check` and `review` use committed changes from the merge base to `HEAD`. Uncommitted changes are outside the diff.
+- Test detection uses patterns in Python, JS/TS, Rust, Go, Java, and Kotlin. It can miss indirect changes or flag a harmless move. A commit message alone cannot establish correctness.
+- Only reviews recorded with `round` count. The log stays in your local Git directory.
+- The budget checks regular `AGENTS.md` files in Git. Client preferences, symlinks, and instruction overrides are outside its scope.
+- Checks run locally by default. **`review … --kimi` sends the diff to an external model** through the configured Kimi Code CLI. Inspect [what gets sent](harness/review.md#run-a-review-from-the-terminal) and confirm that your team permits it first.
 
-## Дальше
+[Project memory and releases](harness/workflow.md) · [Command reference](harness/commands.md) · [Tests](tests/)
 
-[Как устроена память проекта, параллельная работа и выпуск](harness/workflow.md) · [Все команды](harness/commands.md) · [Тесты](tests/test_process.py)
-
-При сравнении процессов мне пригодились идеи Сергея Паршикова о реестре повторных ошибок, границах ревью и приёмке по пользовательскому сценарию. [Его описание процесса](https://github.com/0xParshikov/Product-Development-Process-by-0xParshikov).
+Sergey Parshikov's [development process](https://github.com/0xParshikov/Product-Development-Process-by-0xParshikov) informed how I track recurring mistakes, set review boundaries, and verify the original user scenario.

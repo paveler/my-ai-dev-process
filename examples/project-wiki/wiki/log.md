@@ -6,7 +6,7 @@ updated: 2026-12-26
 ---
 # Activity log
 
-The request and decision dates belong to a fictional scenario. The checks are reproducible on the specified revision.
+This is an English edition of a fictional project log. The [original entries](https://github.com/paveler/my-ai-dev-process/blob/8768662181e081c3b81574311b286b6a582e0eb3/examples/project-wiki/wiki/log.md) are preserved at the pre-translation revision. The checks are reproducible on the specified revision.
 
 ## 2026-12-24 · ingest · Request received
 

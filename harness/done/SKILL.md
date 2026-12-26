@@ -1,55 +1,55 @@
 ---
 name: done
-description: Проверить задачу перед сдачей, выбрать проверки по типу изменений и показать фактические результаты.
+description: Check a task before handoff, select checks by change type, and report observed results.
 ---
 
-# Как понять, что задача готова
+# Definition of done
 
-Открой этот файл перед итоговой проверкой. При оценке задачи заранее отметь применимые строки таблицы. Команды сборки, языки и тестовые среды возьми из инструкций конкретного проекта.
+Read this before final verification. Identify applicable rows during planning. Take build commands, supported languages, and test environments from the project instructions.
 
-## 1. Определи границы
+## 1. Establish scope
 
-Покажи текущую ветку, базу, версию и состояние каждого затронутого репозитория. Прочитай исходный запрос, действующие решения и критерии приёмки. Сопоставь их с итоговым диффом и незакоммиченными файлами. Не включай чужие изменения. Если изменился смысл требования, вернись к владельцу за недостающим решением.
+Identify the current branch, base, revision, and state of every affected repository. Read the original request, active decisions, and acceptance criteria. Compare them with the final diff and uncommitted files. Exclude other people's work. If a requirement changed meaning, ask the owner for the missing decision.
 
-## 2. Выполни все применимые строки
+## 2. Apply every relevant check
 
-| Что изменилось | Проверка | Что показать |
+| Change | Verification | Evidence to report |
 |---|---|---|
-| Любой код | Сборка, статический анализ, тесты проекта, проверка ветки относительно актуальной базы | Команды, версия, результаты и пропуски |
-| Исправление ошибки | С тем же тестом получи исходное падение на старом коде и успех на исправленном | Команда, причина падения и оба результата |
-| Видимое поведение | Пройди реальный пользовательский путь на синтетических данных, проверь отрицательный сценарий | Обещание, наблюдение, что осталось за пределами проверки |
-| Данные, права, импорт | Перечитай запись после успеха. После отказа проверь отсутствие изменений. При миграции сопоставь старый и новый результат | Состояние до и после, границы доступа, условия восстановления |
-| UI или тексты | Проверь локали проекта, состояния ошибки и ожидания, доступность и нужные размеры экрана | Что увидел, какая часть осталась человеку |
-| Публичный контракт | Пройди таблицу синхронизации ниже. Выполни опубликованный пример | Версии каждого изменённого материала |
-| Решение или новое требование | Найди источник согласования, проверь ревью спеки, альтернативы и границы этапа | Ссылка на решение в закрытом отчёте |
-| Инструкции агента | Проверь бюджет и задачу в свежей сессии. Для изменения поведения сравни две версии на одинаковых задачах | Результаты, ошибки и расход |
-| Выпуск | Сверь разрешение, версию кандидата, результат проверки, версию в целевой среде и план восстановления | Идентификатор проверенной и установленной сборки |
+| Any code | Build, static analysis, project tests, branch checks against the current base | Commands, revision, results, and skips |
+| Bug fix | Reproduce the failure on the old code and pass the same test with unchanged expectations after the fix | Command, failure cause, and both outcomes |
+| Visible behavior | Follow the actual user workflow with synthetic data. Include a negative case. | Promise, observation, and remaining gaps |
+| Data, permissions, import | Read back the result after success. Confirm no changes after rejection. Compare old and new results for migrations. | Before and after state, access boundaries, and recovery conditions |
+| UI or copy | Check project locales, error and loading states, accessibility, and target screen sizes | Observations and anything left for a human |
+| Public contract | Follow the synchronization table below. Run the published example. | Revision of each changed artifact |
+| Decision or new requirement | Locate approval, check spec review, alternatives, and stage boundaries | Decision link in the private report |
+| Agent instructions | Check size and run a task in a fresh session. Compare behavior changes on identical tasks. | Results, failures, and resource usage |
+| Release | Check authorization, tested candidate, verification result, deployed version, and recovery plan | Tested and deployed artifact IDs |
 
-## 3. Синхронизируй знания
+## 3. Keep knowledge in sync
 
-Например, изменился формат даты в API.
+Suppose the API changes its date format.
 
-| Где | Что сверить |
+| Location | What to verify |
 |---|---|
-| Спецификация | С какого момента действует формат, как обрабатывать старые запросы |
-| Код и тесты | Валидная дата, ошибочная дата, совместимость и сохранённое значение |
-| Документация и справка | Пример запроса и ответа во всех поддерживаемых языках, журнал изменений |
-| Подсказки для агентов | Описание инструмента, схема и руководство. В новой сессии проверь, какой запрос составит агент |
-| Вики | Версии кода и документации, результат запуска и статус каждого критерия |
+| Specification | Effective date and treatment of old requests |
+| Code and tests | Valid date, invalid date, compatibility, and stored value |
+| Documentation and help | Sample request and response in all supported languages, changelog |
+| Agent guidance | Tool description, schema, and guide. Inspect a request produced in a fresh session. |
+| Wiki | Code and documentation revisions, test outcome, and status of each criterion |
 
-Исправление страницы не обновляет подсказки инструмента. Открой фактическую схему и проверь, что получит агент. Если координация идёт через несколько репозиториев, запиши версии отдельно и отметь ожидающие публикации.
+Editing a page does not update tool instructions automatically. Inspect the schema and guidance the agent actually receives. For multiple repositories, record each revision and flag pending publication.
 
-## 4. Перед слиянием
+## 4. Before merging
 
-- Проверь изменения ожиданий в тестах. Сверь обоснования с требованиями. Проведи независимое ревью поведения и финального диффа, если оно разрешено. Укажи недоступную проверку. Перепроверь исправления.
-- Перед коммитом проверь индекс и текст сообщения на внутренние данные. Из корня проекта выполни `python3 -I harness/run.py budget --staged`. Для закоммиченной ветки выполни `python3 -I harness/run.py check origin/main`, подставив свою базу.
-- Сверь результат объединения с актуальной базой. Убедись, что проверки относятся к нужному коммиту. Если база или код изменились, повтори затронутые проверки. Открытые блокеры или неисполненное условие приёмки укажи явно.
-- Запиши в вики версии, статус, открытые вопросы и следующий шаг. Убери только свои временные ресурсы. Рабочее дерево с незавершённой задачей оставь владельцу.
+- Inspect changed test expectations and verify explanations against requirements. Arrange independent review of behavior and the final diff when permitted. Disclose unavailable checks and recheck fixes.
+- Inspect the index and commit message for internal material. Run `python3 -I harness/run.py budget --staged` before committing. For the committed branch run `python3 -I harness/run.py check origin/main` with the appropriate base.
+- Test the combined result against the current base. Match checks to the correct commit. If the code or base changes, repeat affected checks. Identify open blockers and unmet acceptance criteria.
+- Record revisions, status, open questions, and next steps in the wiki. Remove only your temporary resources. Leave unfinished worktrees with their owners.
 
-## 5. Отчёт
+## 5. Report
 
-| Обещание | Версия и действие | Что увидели | Итог |
+| Promise | Revision and action | Observation | Verdict |
 |---|---|---|---|
-| Пример — отказ не создаёт заказ | Сборка X, неверная дата, затем чтение списка | Код 400, список прежний | Подтверждено |
+| A rejected request creates no order | Build X, invalid date, then list orders | HTTP 400, list unchanged | Verified |
 
-Добавь только актуальные ограничения, результаты ревью и следующий шаг. Различай «подтверждено», «расхождение», «не проверено» и «не применимо». Для небольшой правки достаточно нескольких строк.
+Include relevant limitations, review results, and the next action. Distinguish verified, mismatch, untested, and inapplicable. A few lines are enough for a small change.

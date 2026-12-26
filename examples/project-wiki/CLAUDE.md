@@ -1,3 +1,3 @@
-Перед работой с вики прочитай [AGENTS.md](AGENTS.md) целиком и следуй ему. Там единые правила для всех агентов.
+Read the full [AGENTS.md](AGENTS.md) before working on this wiki. All agents share the same instructions.
 
 @AGENTS.md

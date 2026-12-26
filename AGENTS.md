@@ -1,36 +1,34 @@
-# Как работаем
+# Working agreements
 
-Перед изменением посмотри состояние Git и прочитай ближайшие к задаче правила проекта.
-Оставь чужие правки на месте. В коммит включай только свою работу.
-Не отправляй исходники, диффы и логи за пределы разрешённой среды.
+Check Git status and read the closest applicable project instructions first. Preserve other people's work. Commit only your own changes. Keep source code, diffs, and logs inside approved environments.
 
-## Вики проекта
+## Project wiki
 
-Если в рабочем пространстве указана вики, начни с её AGENTS.md, обзора, указателя и последних записей по задаче. Сверь требование со спецификацией, решениями и открытыми вопросами. Проверь утверждения о реализации по коду. Сохрани источники, обнови связанные страницы и запиши в журнал проверенную версию, результат и следующий шаг. Не переноси ссылки на закрытую вики в публичный код.
+If the workspace designates a wiki, start with its AGENTS.md, overview, index, and recent relevant log entries. Compare the request with the spec, decisions, and open questions. Verify implementation claims against the code. Preserve sources, update affected pages, and log the tested revision, outcome, and next step. Keep private wiki links out of public code.
 
-Отделяй учебные примеры от требований проекта. Если в репозитории есть демонстрационная вики, используй её только для задач, связанных с примером.
+Use a sample wiki only for tasks involving the example. Its fictional requirements do not govern the tools themselves.
 
-## До кода
+## Before coding
 
-Для новой функциональности открой [порядок работы со спецификацией](harness/process.md). До реализации проверь черновик и его граничные случаи независимо, зафиксируй решение владельца и согласованные границы. Для нескольких сессий прочитай [правила изоляции](harness/parallel.md).
+For new behavior, read [the specification workflow](harness/process.md). Arrange an independent review of the draft and boundary cases. Record the owner's decision and agreed scope before implementation. For concurrent sessions, read [isolation rules](harness/parallel.md).
 
-1. Сформулируй, кто что делает и какой результат должен увидеть. Выпиши проверяемые условия из запроса. Обозначь границы работы.
-2. Проверь, как это устроено сейчас. Для нового механизма ответь, что можно переиспользовать, не писать или удалить. Если выбор переживёт задачу, сохрани [решение](harness/templates/decision.md).
-3. Уточняй вопрос, только если от ответа зависит поведение, обратимость или разрешение на действие. Технические детали в согласованных границах решай сам.
+1. Identify the user, action, and observable result. Extract testable conditions from the request and define the scope.
+2. Check existing behavior. For a new mechanism, explain what you can reuse, omit, or remove. Record a [decision](harness/templates/decision.md) if the choice will outlive the task.
+3. Ask only when the answer affects behavior, reversibility, or authorization. Handle technical details within the agreed scope.
 
-## Реализация
+## Implementation
 
-- Баг сначала воспроизведи автотестом на старом коде. Падение сборки или окружения не считается. Сохрани команду и причину падения.
-- Исправь код. Той же командой прогони тот же тест с прежними ожиданиями. Оставь тест в проекте.
-- Если меняется само требование, укажи, кто его изменил и какое старое ожидание больше не действует. Для каждого затронутого файла добавь в сообщение коммита строку вида `Test-change: путь — причина`.
-- Прогони проверки проекта. Обнови документацию видимого поведения. Используй синтетические данные.
+- Reproduce a bug with an automated test on the old code. Build or environment failures do not count. Record the command and why the test failed.
+- Fix the code and rerun the same command with unchanged expectations. Keep the regression test.
+- When requirements change, identify the decision maker and the obsolete expectation. Add a `Test-change: path — reason` line to a commit message for each affected file.
+- Run the project checks. Document visible changes. Use synthetic data.
 
-## Перед сдачей
+## Before handoff
 
-Открой [чек-лист готовности](harness/done/SKILL.md). Выбери все строки, применимые к диффу. Если меняется контракт, сверь реализацию, документацию, подсказки агента и вики. Передача материала в Kimi через `--kimi` требует разрешения на внешний вызов.
+Open the [definition of done](harness/done/SKILL.md). Apply every row relevant to the diff. For contract changes, check the implementation, documentation, agent guidance, and wiki together. Sending material to Kimi with `--kimi` requires permission for external processing.
 
-1. Сверь итоговый дифф с исходным запросом и проверь всю ветку через `python3 -I harness/run.py check <база>`. До коммита размер инструкций проверяет `python3 -I harness/run.py budget --staged`.
-2. Для изменений поведения, данных или нескольких компонентов организуй независимое [ревью](harness/review.md), если оно разрешено. Воспроизведи замечания. Подтверждённое исправь, отклонённое объясни. Проверь итоговую версию. Недоступное ревью обозначь явно.
-3. Пройди исходный сценарий. Если менялась запись, перечитай результат. Если важен запрет, проверь и отказ, и отсутствие эффекта. В отчёте укажи обещание, проверку, наблюдаемый итог и всё непроверенное.
-4. Выпускай только по поручению. Для выпуска используй проверенную сборку по неизменяемому идентификатору. Сверь версию после установки. Удали только свои временные ресурсы.
-5. Если подвёл процесс или ошибка повторилась, добавь факт в [реестр](harness/templates/process-issues.md). Не раздувай входную инструкцию после каждого случая.
+1. Compare the final diff with the original request. Run `python3 -I harness/run.py check <base>` for the branch. Before committing, run `python3 -I harness/run.py budget --staged`.
+2. Where permitted, arrange [independent review](harness/review.md) of changes to behavior, data, or multiple components. Reproduce findings. Fix confirmed issues and explain rejections. Check the final revision. State when review was unavailable.
+3. Walk through the original scenario. Read back changed records. For a prohibited action, verify rejection and absence of side effects. Report each promise, check, observation, and remaining gap.
+4. Release only when requested. Use an immutable identifier for the tested build and verify the deployed version. Remove only temporary resources you created.
+5. If the process failed or a mistake recurred, record it in the [issue register](harness/templates/process-issues.md). Check why the process missed it before adding instructions.

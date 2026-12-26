@@ -1,30 +1,30 @@
-# Где подвёл процесс
+# Where the process failed
 
-Запись нужна, когда один промах повторяется или сбой вызван самим процессом. Обычный баг продукта получает регрессионный тест.
+Use an entry when a mistake recurs or the process itself caused a failure. An ordinary product bug needs a regression test.
 
-Вначале проверь, видел ли агент нужное правило. Дублировать обрезанную инструкцию в конце того же файла бесполезно. Если условие можно проверить автоматически, добавь проверку и закрепи её тестом.
+First check whether the agent saw the relevant rule. Repeating a truncated instruction at the end of the same file won't help. Automate checks where possible and cover them with tests.
 
-## Как вести реестр
+## Maintaining the register
 
-1. Найди карточку по причине. Для повтора добавь дату и свидетельство в ту же карточку.
-2. Если причина новая, присвой постоянный номер. Отдели наблюдение от гипотезы.
-3. После правки отметь «наблюдаем». Закрой карточку по результату следующей проверки. При повторе открой заново.
+1. Search by cause. For a recurrence, add the date and evidence to the existing entry.
+2. Assign a permanent number to a new cause. Separate observations from hypotheses.
+3. Mark the change as monitoring. Close the entry based on the next verification. Reopen it if the issue returns.
 
-## Шаблон карточки
+## Entry template
 
-- **Номер и название** — …
-- **Дата, версия, факт** — …
-- **Причина или гипотеза** — …
-- **Что меняем** — …
-- **Как проверим** — …
-- **Статус, повторы и результат** — …
+- **ID and title** — …
+- **Date, version, and observation** — …
+- **Cause or hypothesis** — …
+- **Proposed change** — …
+- **Verification method** — …
+- **Status, recurrences, and result** — …
 
-## Учебный пример
+## Worked example
 
-**001. Условие тарифа исчезло из теста**
+**001. A test lost a shipping requirement**
 
-- Факт — после изменения тарифа все тесты прошли. Пользователь заплатил за ранее бесплатную доставку.
-- Причина — реализация и её тест изменились вместе. В ревью смотрели только на сумму прошедших тестов.
-- Изменение — перед слиянием требуем обоснование изменения ассерта. Проверяющий отдельно сверяет его с решением о тарифе.
-- Проверка — запустить `python3 -I demo.py`. Убедиться, что изменение ожидания останавливает проверку ветки, а исправление кода проходит с исходным тестом.
-- Статус — автоматическая часть воспроизводится в демо. Качество ручного ревью этим опытом не измеряется.
+- Observation — all tests passed after the change, but a customer paid for previously free shipping.
+- Cause — implementation and test changed together. Reviewers only checked the test summary.
+- Change — require an explanation for changed assertions before merging. Have a reviewer check it against the pricing decision.
+- Verification — run `python3 -I demo.py`. Confirm the branch check rejects the altered expectation and accepts the code fix with the original test.
+- Status — the demo reproduces the automated check. It cannot measure the quality of manual review.

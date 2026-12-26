@@ -1,61 +1,61 @@
-# От просьбы до первой строки кода
+# From request to implementation
 
-Когда человек просит «оставить всё как раньше», у нас уже есть три источника требований. Это его слова, то, что обещает документация, и то, что действительно делает работающая версия. Иногда все три расходятся. Поэтому я начинаю с короткого исследования.
+When someone asks to “keep everything working as before,” we already have three sources to check. The owner's words, published documentation, and the running version may all disagree. I start with a short investigation.
 
-## Как устроено рабочее пространство
+## Workspace layout
 
 ```text
 work/
-├── AGENTS.md          карта, права и правила для всех папок
-├── project-wiki/      закрытый Git, источники, решения и спецификации
-│   └── AGENTS.md      как вести вики
-├── app/               Git продукта со своими командами и правилами
+├── AGENTS.md          workspace map, permissions, and shared rules
+├── project-wiki/      private Git repository for sources, decisions, and specs
+│   └── AGENTS.md      wiki maintenance instructions
+├── app/               product repository with its own commands and rules
 │   ├── AGENTS.md
-│   └── harness/       локальные инструменты и инструкции по задаче
-├── docs/              Git пользовательской документации
-└── previous/          старая система, только чтение
+│   └── harness/       local tools and task guides
+├── docs/              user documentation repository
+└── previous/          legacy system, read-only
 ```
 
-Для одного небольшого проекта достаточно кода и вики. Если у кода и документации один репозиторий, отдельные коммиты в двух проектах не нужны. У каждой задачи есть один ответственный за итоговую проверку.
+A small project can start with code and a wiki. If documentation lives alongside the code, one commit can cover both. Give one person responsibility for verifying the result of each task.
 
-**Как собрать контекст.** Открываю общий каталог и указываю, с какой папкой работаем. В корневом файле оставляю карту, запреты и условия чтения. В папке кода лежат команды сборки, проверки и инварианты. В вики — обзор, указатель и история. Длинные процедуры читаются по задаче. Проверяю в свежей сессии, что агент нашёл нужный файл и может пересказать последнее ограничение. Лимит байтов сам по себе этого не доказывает.
+**Building context.** Open the parent directory and identify where to work. Keep the workspace map, prohibitions, and conditions for reading additional guides at the root. Put build commands, checks, and invariants in the code directory. The wiki holds the overview, index, and history. Open detailed procedures when needed. In a new session, check that the agent found the right file and can restate its final constraint. A byte budget alone cannot establish this.
 
-| Сигнал | Что агент открывает |
+| Situation | What to open |
 |---|---|
-| Новая задача | Обзор вики, текущий этап, затронутые требования, решения и открытые вопросы |
-| «Как раньше» | [Порядок исследования старой системы](https://github.com/paveler/my-ai-dev-process/tree/main/examples/migration) и таблицу совместимости |
-| Другая сессия уже меняет проект | [Правила параллельной работы](parallel.md) |
-| Спор о решении или готовый дифф | [Порядок независимого ревью](review.md) |
-| Подготовка к сдаче | [Чек-лист готовности](done/SKILL.md) |
+| New task | Wiki overview, current stage, relevant requirements, decisions, and open questions |
+| Preserve existing behavior | [Legacy investigation guide](https://github.com/paveler/my-ai-dev-process/tree/main/examples/migration) and compatibility matrix |
+| Another session is working | [Parallel work rules](parallel.md) |
+| Disputed decision or completed diff | [Independent review guide](review.md) |
+| Preparing a handoff | [Definition of done](done/SKILL.md) |
 
-Если агент не видит соседний репозиторий, он сообщает, какой источник недоступен. Не копируйте закрытые документы в публичную папку ради удобства агента.
+If the agent cannot access a sibling repository, it reports the missing source. Keep private materials out of public folders even when that would make them easier to reach.
 
-## Кто принимает решение
+## Who decides?
 
-| Ситуация | Что делает агент | Когда нужен человек |
+| Situation | Agent's responsibility | Owner's involvement |
 |---|---|---|
-| Решение укладывается в согласованное поведение | Выбирает реализацию, пишет тесты, исправляет ошибки, проверяет | На приёмке по исходным критериям |
-| Баг в однозначном правиле | Воспроизводит тестом, чинит, повторяет тест | Если исправление изменит другое обещанное поведение |
-| Два источника задают разный результат | Показывает конкретный вход, варианты и последствия, открывает вопрос | Владелец выбирает правило. Независимые части можно делать дальше |
-| Появился новый механизм | Показывает, что можно сохранить, удалить или вообще не писать, фиксирует решение | При смене архитектурного ограничения или обязательств продукта |
-| Необратимая миграция, внешний доступ, затраты, выпуск | Готовит план, проверку и восстановление, сверяет полномочия | До действия, если оно ещё не разрешено |
+| Within agreed behavior | Choose implementation, write tests, fix issues, and verify | Accept against the original criteria |
+| Bug in an unambiguous rule | Reproduce, fix, and rerun | Resolve any impact on other promised behavior |
+| Sources predict different outcomes | Show one input, alternatives, and consequences. Open a question. | Choose the rule while independent work continues |
+| New mechanism | Identify what to retain, remove, or skip. Record the decision. | Approve changes to architectural constraints or product commitments |
+| Irreversible migration, external access, spending, or release | Prepare execution, verification, and recovery plans. Check authority. | Authorize the action if permission is outstanding |
 
-Принятое решение не приходится утверждать в каждом чате. Агент ссылается на версию и проверяет, не заменили ли её с тех пор. Если поменялись требования, повторно согласуем именно изменение.
+An accepted decision carries over to the next chat. Cite its revision and check for a successor. If the requirement changes, seek agreement on that change.
 
-## Пример ревью до реализации
+## Reviewing a spec before coding
 
-**1. Черновик.** «Обычная доставка бесплатна свыше 3 000 ₽. Действующий тариф сохранить». Агент находит в старой функции `>=`. Прежде чем писать код, он добавляет в дифф спеки этот факт, источник и проверяемые примеры. Номер задачи и ссылка без самого условия для независимого чтения бесполезны.
+**1. Draft.** “Standard shipping is free over 3,000 RUB. Keep the existing rate.” The agent finds `>=` in the old function. Before coding, it adds that observation, the source, and testable examples to the spec diff. A ticket number and link alone give an independent reader too little context.
 
-**2. Независимая проверка.** В отдельной ветке вики фиксируем черновик коммитом. Из корня вики запускаем инструмент соседнего проекта. Здесь и далее `origin/main` — пример базовой ветки.
+**2. Independent review.** Commit the draft on a separate wiki branch. Run the neighboring project's tool from the wiki root. Substitute your base for `origin/main`.
 
 ```sh
 python3 -I ../app/harness/run.py review origin/main --spec --path wiki/spec/pricing.md
 ```
 
-По умолчанию команда печатает задание и выбранный дифф. Проверяющий получает его без переписки автора. Для разрешённой передачи в Kimi есть [явный режим запуска](review.md#запуск-из-терминала). В закрытом контуре эту же проверку может провести коллега.
+The default command prints a prompt and selected diff. Give the reviewer this material without the author's conversation. Use the [explicit Kimi option](review.md#run-a-review-from-the-terminal) only when sharing is allowed. A colleague can review restricted material in your environment.
 
-**3. Контрпример.** На 3 000 ₽ два условия дают разные цены. Владелец отвечает на один вопрос о границе. В [учебной вики](https://github.com/paveler/my-ai-dev-process/blob/main/examples/project-wiki/wiki/questions/0001-boundary.md) есть ответ, его источник и [решение](https://github.com/paveler/my-ai-dev-process/blob/main/examples/project-wiki/wiki/decisions/0001-boundary.md). Автор обновляет условие и повторяет ревью исправленного фрагмента.
+**3. Counterexample.** At 3,000 RUB the two rules give different prices. The owner answers one question about the boundary. The [sample wiki](https://github.com/paveler/my-ai-dev-process/blob/main/examples/project-wiki/wiki/questions/0001-boundary.md) records the answer, source, and [decision](https://github.com/paveler/my-ai-dev-process/blob/main/examples/project-wiki/wiki/decisions/0001-boundary.md). The author updates the condition and resubmits the changed section for review.
 
-**4. Разрешение на реализацию.** Владелец подтверждает версию условий. В ней указаны входы, результат, ошибки, границы задачи и способ проверки. В работу берём согласованную часть текущего этапа. [Вопрос о купонах](https://github.com/paveler/my-ai-dev-process/blob/main/examples/project-wiki/wiki/questions/0002-coupons.md) остаётся открытым, реализацию скидок не начинаем. Для задачи с уже согласованным поведением достаточно ссылки на действующее решение.
+**4. Approval.** The owner confirms a revision that defines inputs, outcomes, failures, scope, and verification. Implement the agreed part of the current stage. The [coupon question](https://github.com/paveler/my-ai-dev-process/blob/main/examples/project-wiki/wiki/questions/0002-coupons.md) stays open. Leave discounts for later. For already approved behavior, cite the active decision.
 
-**5. После кода.** Другой агент проверяет итоговую ветку. Автор воспроизводит замечания, исправляет и снова показывает изменившуюся версию. Затем сверяет весь путь пользователя с исходным обещанием. [В примере](https://github.com/paveler/my-ai-dev-process/blob/main/examples/project-wiki/wiki/stages/01-pricing.md) к этому моменту тесты зелёные, а два случая ещё не запускали.
+**5. After implementation.** Another agent checks the final branch. The author reproduces findings, fixes confirmed issues, and presents the updated revision. Then the author compares the entire user journey with the promise. In the [example](https://github.com/paveler/my-ai-dev-process/blob/main/examples/project-wiki/wiki/stages/01-pricing.md), every test passes while two cases remain untested.

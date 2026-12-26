@@ -1,38 +1,40 @@
-# Как менялся процесс на реальном проекте
+# How the process evolved on a real project
 
-Публичный пример с магазином я придумал для демонстрации. Здесь — цифры и случаи из рабочего проекта. В нём четыре отдельных Git-репозитория под продукт, документацию, шаблон приложения и внутреннюю вики. Я убрал названия, адреса, идентификаторы задач и ссылки на закрытый код.
+The online store is fictional. The figures and incidents below come from a working project with four Git repositories covering the product, documentation, an application template, and an internal wiki. I've omitted names, addresses, issue identifiers, and links to private code.
 
-## Снимок на 26 декабря 2026 года
+## Snapshot on December 26, 2026
 
-| Что посчитали | Результат |
+| Measure | Count |
 |---|---:|
-| Репозитории, вошедшие в срез | 4 |
-| Коммиты без коммитов слияния | 3 654 |
-| Слияния PR, распознанные по истории Git | 805 |
-| Markdown-файлы в каталоге вики | 774 |
-| Нумерованные записи о решениях | 331 |
-| Вопросы владельцу | 139 |
-| Из них закрыты | 115 |
+| Repositories in this snapshot | 4 |
+| Commits excluding merges | 3,654 |
+| PR merges identified in Git history | 805 |
+| Markdown files under the wiki directory | 774 |
+| Numbered decision records | 331 |
+| Questions for the owner | 139 |
+| Closed questions | 115 |
 
-Страницы решений и вопросов входят в 774 файла. Статусы решений разные, включая предложения и заменённые варианты. В число коммитов входят и ручные правки, и работа агентов. По этим данным нельзя вычислить, сколько времени сэкономили агенты.
+Decision records and questions count toward the 774 pages. Records include proposals and superseded decisions. The commits include both human and agent work. These numbers cannot tell us how much time agents saved.
 
-Отдельно я посмотрел локальный журнал запуска Kimi за 1–26 декабря. В нём 170 записей. В 44 случаях инструмент отметил получение ответа, 69 записей относятся к лимитам, 32 — к авторизации и 25 — к другим сбоям. Один и тот же дифф мог попасть в журнал несколько раз. Из этих данных нельзя узнать число уникальных проверенных задач или сколько замечаний подтвердилось. Делить число ответов за этот период на число PR за всю историю тоже бессмысленно.
+I also checked the local Kimi invocation log for December 1–26. Of 170 entries, 44 recorded a response, 69 hit a quota, 32 reported authentication problems, and 25 reported other failures. The same diff could appear several times. The log cannot establish how many distinct tasks received a review or how many findings held up. Comparing responses for this period with PRs across the entire history would mix different populations.
 
-## Что заставило изменить правила
+## What changed our rules
 
-**Конец инструкции не дошёл до агента.** В новой сессии текст оборвался посреди правил слияния. Следующий раздел про языки агент вообще не увидел. Мы вынесли инструкции по конкретным задачам в отдельные файлы, оставили условия их чтения и добавили [проверку размера](../harness/commands.md). Проверяем и саму сессию. Новый лимит не доказывает, что клиент передал файл целиком.
+**The agent never saw the end of the instructions.** In a new session, the text stopped halfway through the merge rules. The next section on languages was missing. We moved task-specific instructions into separate guides, kept the conditions for reading them, and introduced a [size check](../harness/commands.md). We also check what reaches a fresh session. Staying within budget alone cannot prove the client delivered the entire file.
 
-**На одну задачу ушло 20 раундов ревью кода и ещё 14 раундов документации.** Это запись из журнала задачи. Отдельные раунды могли быть полезны. Теперь перед пятым проходом разбираем, что возвращается — прежняя ошибка, новая регрессия или новое требование. [Пример разбора](../harness/review.md#перед-пятым-раундом).
+**One task took 20 rounds of code review and 14 more for documentation.** The task log records the counts. Individual rounds may have helped. Now, before a fifth pass we ask whether we're seeing the same issue again, a new regression, or a new requirement. [How to investigate](../harness/review.md#before-round-five).
 
-**Предпросмотр принимал данные, которые затем отклонял запуск.** Обязательное поле содержало пустое значение. Проверки отдельных частей пропустили расхождение. Добавили в [приёмку](../harness/done/SKILL.md) проверку всего пути с одними и теми же данными. На момент записи изменение процесса ещё не подтверждало исправление этого дефекта.
+**A preview accepted input that execution rejected.** A required field held a null value. Checks on each component missed the disagreement. We added an end-to-end run with the same data to our [acceptance checklist](../harness/done/SKILL.md). When we recorded the incident, the new procedure had yet to demonstrate a fix for that defect.
 
-**Проверка сборки начиналась после публикации тега.** При разборе зависимостей выпуска обнаружили, что при ошибке проверки пользователи уже могли получить эту версию. Изменили [последовательность выпуска](../harness/workflow.md#если-задача-включает-выпуск). Теперь сначала проверяем кандидата, а затем сверяем идентификатор опубликованной сборки.
+**Build verification started after the release tag was published.** Looking at the release dependencies revealed that users could get the build before the checks failed. We changed the [release order](../harness/workflow.md#releasing-a-build). We now test the candidate first and verify the identity of the published artifact.
 
-**Обновили скрипт, пока он выполнялся.** Начатое ревью потеряло результат. Теперь пишем новую версию рядом и заменяем файл атомарно. В изолированном опыте уже запущенная команда завершилась по старым правилам, следующая увидела новую версию. Обе записи сохранились.
+**A review script changed while it was running.** An in-flight review lost its result. We now write the new version alongside the original and replace the file atomically. In an isolated experiment the running command finished under the old rules. The next invocation picked up the new version. Both log entries survived.
 
-## Как считали
+## Counting method
 
-[Скрипт подсчёта](../tools/scale.py) работает локально. Для вики взяли коммит локальной основной ветки, для трёх проектов — локально доступные снимки основной ветки с сервера. Незакоммиченные страницы и рабочие ветки в срез не вошли. Журнал ревью прочитан отдельно с диска. Имена и версии закрытых проектов остаются у владельца. Из корня репозитория можно посчитать сводку по своим данным.
+The [counting script](../tools/scale.py) runs locally. We used the local main branch of the wiki and the locally available remote main snapshots of the three other repositories. Uncommitted pages and work branches were excluded. We read the review log separately from disk. The owner retains the private repository names and revisions.
+
+To calculate a snapshot of your own, run this from the root of the kit.
 
 ```sh
 python3 -I tools/scale.py --wiki ../project-wiki main \
@@ -40,6 +42,6 @@ python3 -I tools/scale.py --wiki ../project-wiki main \
   --repo ../template origin/main --history ../local/reviews.md
 ```
 
-Подставьте доступные ветки или зафиксированные хэши. Для каждого репозитория берите один полный клон. Считаем все достижимые коммиты без слияний, затем в истории первого родителя каждой ветки — уникальные номера в заголовках коммитов слияния вида `Merge pull request #123`. Слияния через squash, rebase и нестандартные заголовки такой подсчёт пропускает. Файлы берём из дерева Git, закрытые вопросы определяем по строке `status: закрыт` в шапке.
+Substitute available branches or pinned revisions. Use one full clone per repository. We count reachable non-merge commits and then distinct PR numbers in first-parent merge subjects matching `Merge pull request #123` within each repository. Squashes, rebases, and nonstandard subjects can escape that count. Pages come from the Git tree. Closed questions carry `status: closed` in the header. The counter also recognizes the original Russian label.
 
-Без журнала опустите `--history`. Ожидаемый заголовок записи — `## 2026-12-10 11:05 проект ветка (base) — OK`. Учитываются статусы `OK`, `LIMIT`, `AUTH`, `FAIL`. Перед публикацией проверьте итоговую сводку. Сырые журналы могут содержать внутренние сведения.
+Omit `--history` if you have no review log. A typical entry starts with `## 2026-12-10 11:05 project branch (base) — OK`. Recognized statuses are `OK`, `LIMIT`, `AUTH`, and `FAIL`. Inspect the summary before publishing it. Raw logs may contain internal details.

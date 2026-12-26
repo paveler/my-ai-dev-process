@@ -1,4 +1,4 @@
-# Для добавления разрешённых материалов перечисляйте безопасные пути явно.
+# Explicitly allow approved source files by path.
 raw/**
 !raw/MANIFEST.md
 !raw/briefs/

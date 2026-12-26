@@ -1,25 +1,27 @@
-# <Наблюдаемый результат>
+# <Observable outcome>
 
-Исходная просьба и источник — …
+Original request and source — …
 
-Входит в работу — …
-Что должно остаться без изменений — …
-Что не входит — …
+In scope — …
 
-## Приёмка
+What must stay unchanged — …
 
-Первые две колонки заполни до реализации. Последнюю заполни по результатам на конкретной версии. Для маленькой задачи хватит одной строки в сообщении.
+Out of scope — …
 
-| Что обещали | Действие и ожидаемый эффект | Версия, что увидели и статус |
+## Acceptance
+
+Fill in the first two columns before implementation. Complete the last column after testing a specific revision. A single line in a message is enough for a small task.
+
+| Promise | Action and expected effect | Revision, observation, and status |
 |---|---|---|
-| Основной сценарий | | |
-| Граничный случай | | |
-| Отказ без побочных эффектов | | |
+| Main scenario | | |
+| Boundary case | | |
+| Rejection without side effects | | |
 
-## Завершение
+## Handoff
 
-- Для бага — команда, причина исходного падения, результат с исправлением.
-- Для изменения теста — источник нового условия и обоснование.
-- Ревью — версия, вывод и решение по спорным замечаниям.
-- Что не проверено, почему и на что влияет.
-- Если был выпуск — проверенная сборка, установленная версия и проверка после установки.
+- Bug fix — command, initial failure cause, and result after the fix.
+- Test change — source of the new requirement and justification.
+- Review — revision, outcome, and resolution of disputed findings.
+- Untested behavior, reason, and impact.
+- Release, if applicable — tested artifact, installed version, and post-deployment check.

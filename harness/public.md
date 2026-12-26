@@ -1,23 +1,23 @@
-# Граница между закрытой вики и публичным кодом
+# Keeping private terms out of public code
 
-Для открываемых проектов я храню внутренние имена и пути отдельно. Перед коммитом Git запускает [commit-msg](hooks/commit-msg) с [локальной проверкой](public.py). Она ищет буквальные фрагменты без учёта регистра в новых путях, добавленных строках и тексте сообщения. Для коммита берётся индекс Git, поэтому незаписанная правка в редакторе не скроет совпадение.
+I keep a local list of internal names and paths for projects intended for publication. Before committing, Git runs the [commit-msg hook](hooks/commit-msg) and its [local check](public.py). It searches for literal terms without regard to case in new paths, added lines, and the commit message. It reads the Git index, so an unstaged edit cannot hide a match.
 
-## Подключение в одном клоне
+## Install in one clone
 
-Эта опция выключена до установки. Пример для Bash или zsh из корня доверенного клона, в котором уже есть каталог `harness/`. Сначала проверьте содержимое хука и скрипта. Если настроен `core.hooksPath` или есть свой `commit-msg`, добавьте вызов `python3 -I harness/public.py "$1" || exit 1` в действующий обработчик с учётом его языка. Не перезаписывайте существующий файл.
+This check is opt-in. Use Bash or zsh from the root of a trusted clone that already contains `harness/`. Inspect the hook and script first. If you use `core.hooksPath` or already have a `commit-msg` hook, integrate `python3 -I harness/public.py "$1" || exit 1` into the existing handler using its own language. Preserve the current file.
 
 ```sh
 (
   set -eu
   if git config --get core.hooksPath >/dev/null; then
-    echo "Уже настроен core.hooksPath"
+    echo "core.hooksPath is already set"
     exit 1
   fi
   common=$(git rev-parse --git-common-dir)
   hook="$common/hooks/commit-msg"
   mkdir -p "$common/hooks"
   if [ -e "$hook" ] || [ -L "$hook" ]; then
-    echo "Уже есть commit-msg"
+    echo "A commit-msg hook already exists"
     exit 1
   fi
   if [ ! -e "$common/private-terms" ]; then
@@ -28,8 +28,10 @@
 )
 ```
 
-Замените учебные строки в `$(git rev-parse --git-common-dir)/private-terms` на локальные маркеры. По одному фрагменту на строку. Пустые строки и строки с первым символом `#` пропускаются. Не записывайте пароли и ключи. Правила и хук общие для связанных рабочих деревьев. Для нового клона установку нужно повторить.
+Replace the example terms in `$(git rev-parse --git-common-dir)/private-terms` with local markers. Use one term per line. The check ignores blank lines and lines starting with `#`. Keep passwords and keys out of the list. Linked worktrees share the rules and hook. Repeat installation for each new clone.
 
-Попробуйте в одноразовом клоне создать файл с учебным маркером, добавить его в индекс и закоммитить. Хук должен остановить коммит и указать вид совпадения без самого значения. Уберите маркер и заново добавьте файл в индекс. Для автоматического примера есть `python3 -I -m unittest discover -s tests -p test_tools.py` в репозитории комплекта.
+In a disposable clone, create a file containing a sample marker, stage it, and try to commit. The hook should stop the commit and identify the kind of match without printing the marker. Remove the term and stage the file again. For an automated example run `python3 -I -m unittest discover -s tests -p test_tools.py` in the kit repository.
 
-Ограничения. Пустой список или ошибка чтения останавливают проверку. Сценарий рассчитан на текстовые репозитории UTF-8. Двоичные файлы могут остановить коммит. Словарь не находит неизвестные названия, историю, варианты написания и разбитые на части строки. Хук запускает локальный файл из рабочего дерева, поэтому не полагайтесь на него как на единственный контроль публикации. Просмотрите весь исходящий дифф и сообщение перед отправкой.
+## Limits
+
+An empty list or read error stops the check. The script expects UTF-8 text. Binary files may block a commit. A dictionary cannot detect unknown names, historic leaks, spelling variations, or terms split across lines. The hook runs a local script from the working tree. Before publication, also inspect the entire outgoing diff and message.

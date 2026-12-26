@@ -1,15 +1,15 @@
-# Две сессии работают одновременно
+# Running two sessions at once
 
-Договоримся, что первая сессия меняет расчёт цены, а вторая — форму заказа. Обе стартуют с одной версии. До начала работы проверяем, кто владеет общими файлами, сервером и данными. Фиксируем это в общей задаче или вики.
+One session changes pricing and another changes checkout. Both start from one revision. Before work begins, agree on who owns shared files, servers, and data. Record the agreement in a shared task or wiki.
 
-| Сессия | Ветка и каталог | Порт | Тестовая база | Что меняет |
+| Session | Branch and directory | Port | Test database | Scope |
 |---|---|---|---|---|
-| А | `price`, `../work-price` | 9101 | `test_price` | Расчёт, тесты, API |
-| Б | `form`, `../work-form` | 9102 | `test_form` | Форма заказа, переводы |
+| A | `price`, `../work-price` | 9101 | `test_price` | Calculation, tests, API |
+| B | `form`, `../work-form` | 9102 | `test_form` | Checkout form, translations |
 
-Порты и базы — пример. Заранее проверьте, что они свободны и изолированы. Каждый агент получает свой каталог сборки, временные файлы и процесс сервера. В тестовом окружении отключите реальные уведомления и оплату. Согласуйте поля API до начала параллельной работы.
+Ports and databases are examples. Verify availability and isolation. Give each agent a separate build directory, temporary files, and server process. Disable real notifications and payments in test environments. Agree on API fields before parallel implementation.
 
-## Запуск из основного репозитория
+## Start from the main repository
 
 ```sh
 git fetch origin main
@@ -18,15 +18,15 @@ git worktree add -b price ../work-price origin/main
 git worktree add -b form ../work-form origin/main
 ```
 
-Откройте два чата. Каждому передайте его каталог, задачу, разрешённые области, путь к вики и точку синхронизации. В начале сеанса агент сверяет `pwd`, `git status -sb`, адрес тестовой БД без пароля и версию сервера. Если ресурс занят, остановите свой запуск и выберите свободный ресурс. Не перезапускайте чужой процесс.
+Open two chats. Give each its directory, task, permitted scope, wiki path, and synchronization point. At startup check `pwd`, `git status -sb`, the test database address without credentials, and server revision. If a resource is taken, stop your own launch and choose another. Leave other processes running.
 
-## Общая вики
+## Share the wiki
 
-Агент А ведёт страницу контракта, Б — страницу формы. Оба ссылаются на одно решение. Новые решения получают разные номера. Перед записью перечитайте актуальный текст. Для общего указателя и журнала проверьте `git diff` и `git diff --cached`. Коммит по пути включает все изменения этого файла. Если в нём пересеклись правки, безопаснее разнести работу по отдельным веткам вики или поручить объединение одному владельцу. Не сбрасывайте общий индекс.
+A maintains the contract page and B maintains the form page. Both link to the same decision. Allocate distinct numbers to new decisions. Reread the latest text before editing. Inspect `git diff` and `git diff --cached` for the shared index and log. A path-based commit takes every change in that file. When edits overlap, use separate wiki branches or assign one owner to integrate them. Never reset a shared index.
 
-## После слияния первой ветки
+## After the first branch merges
 
-Повторите тест второй ветки вместе с актуальной базой. Обе ветки могут быть зелёными, а новая форма всё ещё отправляет старое название поля. Проверяйте итоговый запрос и сохранённую цену. Для локального прогона можно создать третье одноразовое дерево из корня проекта.
+Retest the second branch combined with the current base. Both branches can pass independently while the new form still sends an obsolete field name. Inspect the final request and stored price. To test locally, create a third disposable worktree from the main directory.
 
 ```sh
 git fetch origin main
@@ -34,10 +34,10 @@ git worktree add --detach ../work-integration origin/main
 git -C ../work-integration merge --no-commit --no-ff form
 ```
 
-При конфликте остановитесь и согласуйте исправление. В этом дереве используйте отдельную среду. Запишите оба хэша и результат теста. Если исходные версии изменились, прежняя проверка к новому результату не относится.
+Stop on conflicts and agree on a resolution. Use a separate environment here too. Record both commit IDs and the test outcome. If either revision changes, the earlier test no longer covers the combined result.
 
-## Уборка
+## Clean up
 
-В журнале задачи оставьте путь, владельца, дату, PID запущенного сервера и имена временных ресурсов. При завершении сверьте процесс с командой и рабочей папкой, остановите только свой сервер. Удаляйте свои временные базы штатными средствами тестового окружения. Для одноразового дерева проверьте `git status --ignored --short`, затем завершите созданное вами пробное слияние через `git merge --abort` в нём, если слияние ещё открыто и после него не появилось ручных изменений. Удалите чистое дерево через `git worktree remove ../work-integration` из основного каталога.
+Log each resource's path, owner, date, server PID, and temporary resource names. Before stopping your server, verify its command and working directory. Use the test environment's own tools to remove your temporary databases. Inspect `git status --ignored --short` inside the integration worktree. If your trial merge remains open and nobody has made manual edits since, run `git merge --abort` there. From the main directory remove the clean worktree with `git worktree remove ../work-integration`.
 
-Рабочие деревья задач убирайте после слияния или явного отказа от работы. При дефиците диска сначала найдите самые большие каталоги сборки, проверьте владельца и активные блокировки. Возраст файла сам по себе не означает, что процесс завершился. Для периодической уборки начните с отчёта о кандидатах и сверки с реестром живых задач.
+Remove task worktrees after merge or explicit abandonment. When disk space runs low, identify large build directories and check ownership and active locks. File age alone cannot establish that a process has stopped. Start automated cleanup with a candidate report and compare it to the list of active tasks.

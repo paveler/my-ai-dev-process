@@ -1,0 +1,100 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="1200" height="482" viewBox="0 0 1200 482" role="img" aria-labelledby="heading description">
+  <title id="heading">How the project wiki connects four stages of development</title>
+  <desc id="description">A human and an agent agree on the spec. A coding agent builds and tests it. A different model family reviews the change. The owner checks the outcome. Every stage reads and updates the same Git wiki.</desc>
+  <defs>
+    <pattern id="grid" patternUnits="userSpaceOnUse" width="20" height="20">
+      <circle cx="1" cy="1" r="1" fill="#d4dcd6"/>
+    </pattern>
+    <g id="arrow" stroke="#183448" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-37 0H37m-12-12 12 12-12 12"/>
+    </g>
+    <g id="link" stroke="#197d74" stroke-width="3" fill="none">
+      <path d="M0 268V327"/>
+      <circle cy="268" r="5" fill="#faf9f3"/>
+      <circle cy="327" r="6" fill="#70d5bd" stroke="#183448"/>
+    </g>
+    <style>
+      text{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
+      .stage{fill:#122f42;font-size:33px;font-weight:700;letter-spacing:-1px}
+      .actor{font-size:22px;fill:#365362}
+      .ink{fill:none;stroke:#173448;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+      .wiki{font-size:34px;fill:#fff;font-weight:700;letter-spacing:-1px}
+      .note{font-size:20px;fill:#a9ead9}
+      .item text{font-size:24px;fill:#fff;font-weight:500}
+    </style>
+  </defs>
+  <rect width="1200" height="482" rx="24" fill="#faf9f3"/>
+  <rect width="1200" height="180" rx="24" fill="url(#grid)"/>
+  <path fill="#173448" d="M0 327H1200V458Q1200 482 1176 482H24Q0 482 0 458Z"/>
+  <use xlink:href="#arrow" x="304" y="100"/><use xlink:href="#arrow" x="600" y="100"/><use xlink:href="#arrow" x="896" y="100"/>
+  <use xlink:href="#link" x="156"/><use xlink:href="#link" x="452"/><use xlink:href="#link" x="748"/><use xlink:href="#link" x="1044"/>
+  <!-- Specification and pencil -->
+  <g class="ink" transform="translate(156 99)">
+    <rect x="-46" y="-57" width="90" height="120" rx="8" fill="#66cfb5" transform="rotate(-9)"/>
+    <rect x="-43" y="-57" width="90" height="120" rx="8" fill="#fff"/>
+    <path d="M-24-35H9M-24-22H25"/>
+    <path d="M-26-2l5 5 8-10m-13 26 5 5 8-10" stroke="#168274"/>
+    <path d="M-3 0H20M-3 20H12M-25 42H7"/>
+    <g transform="translate(48 7) rotate(32)">
+      <path d="M-10-51h20v87L0 55l-10-19Z" fill="#ff9558"/>
+      <path d="M-10-39H10M-10-31H10M-10 36H10L0 55-10 36" fill="#ffeed5"/>
+      <path d="M0-30V35M-3 49H3"/>
+    </g>
+  </g>
+  <!-- Terminal and passing test -->
+  <g class="ink" transform="translate(452 99)">
+    <rect x="-64" y="-46" width="134" height="100" rx="11" fill="#72d4bc"/>
+    <rect x="-70" y="-53" width="134" height="100" rx="11" fill="#fff"/>
+    <path d="M-70-29H64"/>
+    <path stroke-width="6" d="M-55-41h.1M-43-41h.1M-31-41h.1"/>
+    <path stroke-width="5" d="M-28-7-45 9l17 15M8-7l17 16L8 24M-4-10-16 26"/>
+    <circle cx="52" cy="37" r="28" fill="#ff9558"/>
+    <path d="m40 37 8 8 16-18" stroke-width="5"/>
+  </g>
+  <!-- Independent inspection -->
+  <g class="ink" transform="translate(748 99)">
+    <rect x="-53" y="-57" width="96" height="116" rx="6" fill="#fff"/>
+    <path d="M-53-31H43M-36-44H-3M-37-13h20M-37 4h13M-37 21h16M-37 38h40"/>
+    <path d="m40 25 34 32-12 12-34-32Z" fill="#ff9558"/>
+    <circle cx="13" cy="3" r="40" fill="#66cfb5"/>
+    <circle cx="13" cy="3" r="30" fill="#effaf6"/>
+    <path d="M0-8H24M0 3H16M0 14H24"/>
+    <path d="M20 3H27" stroke="#e56628" stroke-width="5"/>
+  </g>
+  <!-- Owner's acceptance -->
+  <g class="ink" transform="translate(1044 99)">
+    <path d="M-57 0 0-25 57 0 0 26Z" fill="#fff"/>
+    <path d="M-57 0 0 26v43l-57-26Z" fill="#66cfb5"/>
+    <path d="M57 0 0 26v43l57-26Z" fill="#2b9e8d"/>
+    <path d="m-29 13 57-26 12 6-56 26v16l-13-6Z" fill="#ffdfb6"/>
+    <path d="M-15 0v-65" stroke-width="4"/>
+    <path d="M-14-61Q5-73 23-62T58-62V-18Q42-7 23-18T-14-17Z" fill="#ff9558"/>
+    <path d="m9-44 9 10 17-16" stroke-width="5"/>
+  </g>
+  <g text-anchor="middle">
+    <g class="stage">
+      <text x="156" y="208">Define</text><text x="452" y="208">Build &amp; test</text>
+      <text x="748" y="208">Review</text><text x="1044" y="208">Accept</text>
+    </g>
+    <g class="actor" fill="#365362">
+      <text x="156" y="242">Owner + agent</text><text x="452" y="242">Coding agent</text>
+      <text x="748" y="242">Different model family</text><text x="1044" y="242">Product owner</text>
+    </g>
+  </g>
+  <!-- Persistent, shared memory -->
+  <g transform="translate(89 404)" stroke="#173448" stroke-width="3" stroke-linejoin="round">
+    <rect x="-36" y="-41" width="72" height="87" rx="8" fill="#67d6bd"/>
+    <rect x="-36" y="23" width="72" height="21" rx="7" fill="#fff"/>
+    <path d="M-36 34V-34q0-8 8-8h64v68h-63q-8 0-9 8Z" fill="#67d6bd"/>
+    <path d="M-22-41v66M-10-20H22M-10-9H9"/>
+    <path d="M6 31h17v24l-8-6-9 6Z" fill="#ff9558"/>
+  </g>
+  <text class="wiki" x="151" y="401">Project wiki</text>
+  <text class="note" x="152" y="432">Markdown in Git</text>
+  <path d="M390 369V440" stroke="#567181" stroke-width="2"/>
+  <g class="item" text-anchor="middle">
+    <text x="480" y="414">Specs</text><text x="658" y="414">Decisions</text>
+    <text x="856" y="414">Evidence</text><text x="1060" y="414">Next steps</text>
+  </g>
+  <g fill="#70d5bd"><circle cx="561" cy="406" r="4"/><circle cx="757" cy="406" r="4"/><circle cx="953" cy="406" r="4"/></g>
+</svg>

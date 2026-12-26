@@ -1,23 +1,23 @@
-# Решение — <короткое название>
+# Decision — <short title>
 
-Статус — предложение / принято / заменено. Дата и владелец — …
+Status — proposed / accepted / superseded. Date and owner — …
 
-## Условие
+## Context
 
-Кто столкнулся с проблемой? Какое поведение уже обещано? Дай ссылку на источник и воспроизводимый пример.
+Who encountered the problem? What behavior have we promised? Link the source and give a reproducible example.
 
-## Варианты
+## Options
 
-| Вариант | Что даёт | Чем платим |
+| Option | Benefit | Cost |
 |---|---|---|
-| Оставить как есть | | |
-| Переиспользовать существующее | | |
-| Добавить механизм | | |
+| Keep current behavior | | |
+| Reuse an existing mechanism | | |
+| Introduce a new mechanism | | |
 
-## Решение
+## Decision
 
-Что выбрали и почему? Что сохраняем, что можно не писать, что удаляем? Какие границы и последствия принимаем?
+What did we choose and why? What stays, what can we skip, and what can we remove? Which limitations and consequences do we accept?
 
-## Проверка
+## Verification
 
-Как обнаружим ошибку? Как вернём рабочее состояние с учётом изменений данных? Ссылки на тест, версию и результат.
+How will we detect a failure? How can we recover after data changes? Link the test, revision, and result.

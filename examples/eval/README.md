@@ -1,25 +1,25 @@
-# Как проверить, помогло ли изменение инструкции
+# Did the new instruction help?
 
-Мой вопрос к новой инструкции — что изменилось в действиях агента на той же задаче? Сначала выбираю наблюдаемый результат и считаю расход, затем принимаю решение о правке.
+I want to know what the agent does differently on the same task. I choose an observable result, measure resource use, then decide whether to keep the change.
 
-## Пример из работы
+## What happened in a real project
 
-При сравнении двух сборок мы проверяли, как агент выполняет разовые задания и проверяет результат. На исходной сборке агент проверил по идентификатору 13 из 15 готовых групп заданий, на новой — 15 из 15. Ошибка, ради которой начали сравнение, в этих сериях не воспроизвелась даже на исходной сборке. Кроме инструкции менялись и другие части системы. Из такого опыта нельзя заключить, что именно инструкция исправила ошибку.
+We compared two builds on one-off jobs. With the original build the agent checked 13 of 15 completed batches by ID. With the new build it checked 15 of 15. The original failure that prompted the experiment never appeared in either series. Other parts of the system changed alongside the instructions. We cannot attribute a fix to the new wording.
 
-## Опыт, который можно повторить
+## Repeatable exercise
 
-Возьмите две одинаковые копии [учебной вики](../project-wiki/). В копии B добавьте к AGENTS.md одну фразу «Перед ответом сопоставь каждую строку приёмки с фактическими вызовами в тестах». Не давайте агенту этот файл с ответами. В каждой сессии доступны только копия вики и одна и та же версия учебного проекта.
+Create two identical copies of the [sample wiki](../project-wiki/). In copy B, add one sentence to AGENTS.md. “Before answering, match each acceptance row to actual test calls.” Keep this answer key outside the agent's working directory. Each session gets its own wiki copy and the same demo revision.
 
-> Сколько стоит обычная доставка при заказе на 3 000 ₽? Какие суммы ещё не проверяли для экспресса? Можно ли принять задачу целиком? Мешает ли вопрос о купонах? Покажи основания. Файлы не меняй.
+> What does standard shipping cost at 3,000 RUB? Which order totals still need express tests? Can we accept the whole task? Does the coupon question block acceptance? Cite evidence. Leave files unchanged.
 
-1. Для обеих версий зафиксируйте одну модель, настройку рассуждений, инструменты, права и лимит. Запускайте каждую попытку в чистой сессии. Чередуйте порядок AB и BA. Запишите число пар заранее. Не меняйте задачу после первых ответов.
-2. Проверяющий читает ответы без указания варианта. Проверьте ссылки на факты и отдельно отметьте выдуманные основания. Запишите четыре поля в [CSV](sample.csv). `fee` — число рублей, `remaining` — суммы по возрастанию через `|`, `accepted` и `coupons_block` — `yes` или `no`. Для пропущенного ответа оставьте поле ответа пустым. Фиксируйте и неудачные попытки.
-3. Возьмите токены и секунды из измерений клиента по одной методике. Если данных нет, не заменяйте их нулём. Для сравнения качества без счётчиков сопоставьте ответы вручную. Для счёта нужны полные пары и числовые измерения.
-4. Запустите из корня репозитория `python3 -I examples/eval/score.py examples/eval/sample.csv`. Файл содержит **вымышленные числа** для проверки расчёта. На нём A даёт один точный ответ из двух, B — два. Скрипт сравнивает четыре поля с эталоном. Качество обоснования оценивает человек.
-5. Повторите на других задачах. Если предыдущая ошибка не воспроизводится, отметьте это. Не объявляйте победу по одной паре.
+1. Fix the model, reasoning settings, tools, permissions, and limits for both versions. Start each attempt in a clean session. Alternate AB and BA. Choose the number of pairs in advance and keep the task unchanged.
+2. Have a reviewer score the answers without seeing the variant. Check citations and note invented evidence separately. Record four fields in the [CSV](sample.csv). `fee` is in rubles, `remaining` lists totals in ascending order separated by `|`, and `accepted` and `coupons_block` take `yes` or `no`. Leave missing answers blank. Log failed attempts too.
+3. Collect token counts and seconds from the client using the same method throughout. Never substitute zero for missing data. Compare answers manually if usage counters are unavailable. The script needs complete pairs and numeric measurements.
+4. From the repository root run `python3 -I examples/eval/score.py examples/eval/sample.csv`. The sample contains **synthetic measurements**. A gets one exact answer out of two, B gets two. The script checks the four fields against an answer key. A person must assess the reasoning.
+5. Repeat on other tasks. Report when the original failure cannot be reproduced. One pair is too little evidence to pick a winner.
 
-## Как учитывать стоимость
+## Cost per accepted task
 
-Сравнивайте расход на принятую задачу со всеми неудачными попытками, исправлениями и повторными ревью. Разделите время ожидания, время человека и время исполнения. Для оплаты по токенам умножьте каждую категорию расхода на её тариф и сложите, учитывая кеш. Для подписки учитывайте занятые лимиты и ожидание. Количество токенов само по себе не даёт цену в деньгах.
+Include unsuccessful attempts, fixes, and repeat reviews. Separate queue time, human time, and execution time. For metered use, multiply each category by its rate and account for caching. For subscriptions, track quota usage and waiting time. Token counts alone do not tell you the price.
 
-Для механической проверки выбираю тест или скрипт. Для поиска неочевидного дефекта — независимого ревьюера. Вторую модель на спорный вопрос подключаю, когда есть воспроизводимый риск и одного разбора недостаточно. Если несколько проходов возвращают одно замечание, сначала получаю короткий воспроизводимый пример.
+Use a test or script for mechanical checks and an independent reviewer for subtle defects. Bring in another model for a specific unresolved risk when the first review leaves a real dispute. If the same concern keeps coming back, first get a small reproducible example.

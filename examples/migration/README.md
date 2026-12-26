@@ -1,31 +1,31 @@
-# Как восстановить поведение старой системы
+# Recovering the behavior of a legacy system
 
-Начинаю с одного пользовательского действия и описываю условия, при которых оно выполняется. Старая система доступна агенту только для чтения. Для сравнения поднимаю изолированные версии на синтетических данных. Никаких обращений к рабочей базе и отправки реальных сообщений.
+Start with one user action and the conditions under which it runs. Give the agent read-only access to the old source. Compare isolated versions on synthetic data, with live databases and real notifications out of reach.
 
-## Как собрать таблицу совместимости
+## Build a compatibility matrix
 
-1. Выпишите обещания из документации и примеры пользователей. Отметьте версию каждого источника.
-2. Найдите обработчик запроса, вычисление, запись данных и побочные эффекты. Зафиксируйте ссылки на конкретную версию. Отдельно пометьте выводы, для которых пока нет запуска.
-3. На одинаковых входах сравните результат, сохранённые данные, ошибки и внешние события. Для времени и случайных идентификаторов заранее договоритесь о нормализации. Суммы, права и факт записи остаются наблюдаемыми.
-4. Для каждого расхождения укажите решение — сохранить, преобразовать, изменить по согласованию или отложить с владельцем. Для умышленного отличия добавьте отдельный тест нового требования.
+1. Collect promises from documentation and user examples. Identify the version of each source.
+2. Trace the request handler, calculation, writes, and side effects. Cite the exact revision. Label conclusions drawn from code alone.
+3. Give both implementations identical inputs. Compare responses, persisted state, errors, and external events. Agree on normalization for timestamps and random IDs up front. Keep amounts, permissions, and writes observable.
+4. For each discrepancy, record whether to preserve, convert, deliberately change with approval, or defer with an owner. Write a separate test for an intentional change.
 
-| Случай | Что обещали | Что наблюдали в старой версии | Решение |
+| Case | Promise | Legacy observation | Decision |
 |---|---|---|---|
-| 2 999 ₽ | Взять 300 ₽ | В ответе и заказе 300 ₽ | Сохранить |
-| 3 000 ₽ | В памятке «свыше» | В ответе и заказе 0 ₽ | [Сохранить по решению владельца](../project-wiki/wiki/decisions/0001-boundary.md) |
-| 3 001 ₽ | Бесплатно | В ответе и заказе 0 ₽ | Сохранить |
-| Отрицательная сумма | Не оговорено | Ошибка 400, заказ не добавлен | Зафиксировать как наблюдение, уточнить контракт |
-| Купон | Не оговорено | Не проверяли | [Открытый вопрос](../project-wiki/wiki/questions/0002-coupons.md) |
+| 2,999 RUB | Charge 300 | Response and order both show 300 | Preserve |
+| 3,000 RUB | Help says “over” | Response and order both show zero | [Preserve per owner](../project-wiki/wiki/decisions/0001-boundary.md) |
+| 3,001 RUB | Free | Response and order both show zero | Preserve |
+| Negative total | Unspecified | Error 400, no new order | Record observation and clarify contract |
+| Coupon | Unspecified | Untested | [Open question](../project-wiki/wiki/questions/0002-coupons.md) |
 
-В этом упражнении есть упрощённое хранилище заказов. В основном примере вики проверялась только функция цены. Это разные проверки.
+This exercise includes a small order store. The main wiki example tests only the pricing function. Keep their evidence separate.
 
-## Повторить локально
+## Try it locally
 
-Из корня репозитория выполните команды по отдельности.
+Run these commands separately from the repository root.
 
 ```sh
 python3 -I examples/migration/compare.py --broken
 python3 -I examples/migration/compare.py
 ```
 
-Первый запуск заканчивается с кодом 1. На 3 000 ₽ обе функции отвечают одинаково, а новая записывает лишние 300 ₽. Второй завершается с кодом 0, совпали все четыре пары. Обе версии начинают каждый случай с независимой копии одних и тех же данных. Совпадение показывает совместимость только для выбранных входов. Две реализации могут одинаково нарушать требование.
+The first run exits with code 1. At 3,000 RUB both functions return the same response, but the replacement records an extra 300 RUB. The second run exits with code 0. All four pairs match. Each case starts with independent copies of the same data. Agreement only establishes compatibility on the chosen inputs. Both implementations could still violate the requirement.

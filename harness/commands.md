@@ -1,42 +1,47 @@
-# Команды
+# Command reference
 
-Запускайте из корня Git-репозитория. Для примеров нужна локальная ссылка `origin/main`. Вместо неё можно указать имя другой ветки или идентификатор коммита. В новом репозитории без коммитов доступна проверка подготовленных файлов.
+Run from the Git repository root. The examples use `origin/main`. Replace it with another branch or a commit as needed. You can check staged instructions before the first commit.
 
-| Команда после `python3 -I harness/run.py` | Действие |
+| Arguments after `python3 -I harness/run.py` | What happens |
 |---|---|
-| `budget --staged` | Проверить файлы, подготовленные к коммиту |
-| `budget` | Проверить инструкции в HEAD |
-| `check origin/main` | Проверить бюджет HEAD и потребовать обоснования правок тестов |
-| `review origin/main` | Напечатать задание ревьюеру и дифф с контекстом |
-| `review origin/main --tests` | Напечатать только отмеченные файлы и обоснования из коммитов |
-| `review origin/main --spec --path spec/price.md` | Разобрать требования и граничные случаи по изменённому файлу |
-| `review origin/main --challenge` | Подготовить поиск контрпримера к решению |
-| `review origin/main --kimi` | **Передать дифф модели** через настроенный [Kimi Code CLI](review.md#запуск-из-терминала) |
-| `round origin/main open "Осталась ошибка на границе тарифа"` | Записать замечания к текущей версии |
-| `round origin/main clean "Повторная проверка пройдена"` | Записать итог и завершить серию |
+| `budget --staged` | Check staged instructions |
+| `budget` | Check instructions at HEAD |
+| `check origin/main` | Check the HEAD budget and request reasons for test changes |
+| `review origin/main` | Print a review prompt and diff with context |
+| `review origin/main --tests` | Print only flagged files and explanations from commits |
+| `review origin/main --spec --path spec/price.md` | Review requirements and edge cases in a changed file |
+| `review origin/main --challenge` | Ask for a counterexample to the decision |
+| `review origin/main --kimi` | **Send the diff to a model** through [Kimi Code CLI](review.md#run-a-review-from-the-terminal) |
+| `round origin/main open "Reproduced the pricing error at 3000"` | Log open findings for this revision |
+| `round origin/main clean "Verified both rates and all three totals"` | Record the verdict and close the series |
 
-Успех — код 0. Превышение бюджета, отсутствие обоснования или ошибка чтения Git — код 1. Ошибка аргументов — код 2. Команды `review` и `round` помогают провести ревью. Их успешное выполнение не даёт разрешения на слияние.
+Exit code 0 means the command finished successfully. Budget violations, missing reasons, and Git read errors return 1. Invalid arguments return 2. A successful `review` or `round` command does not authorize a merge.
 
-Режимы `--spec`, `--challenge` и `--tests` взаимоисключающие. `--path` можно повторять, он не применяется к `--tests`. Без `--kimi` всё остаётся локальным. Для внешнего вызова нужен отдельный профиль из этого комплекта. Коды внешнего клиента не пробрасываются как вердикт.
+`--spec`, `--challenge`, and `--tests` are mutually exclusive. Repeat `--path` to select multiple paths except with `--tests`. Without `--kimi` the command stays local. External review needs the bundled profile. The client's exit status is separate from the review verdict.
 
-[Локальная проверка перед коммитом](public.md) подключается отдельно. [Чек-лист готовности](done/SKILL.md) читают при сдаче задачи.
+Install the [local commit check](public.md) separately. Use the [handoff checklist](done/SKILL.md) before delivery.
 
-## Что означает предупреждение о тесте
+## When a test gets flagged
 
-1. Сравните ожидания с исходным требованием. Если агент подогнал тест под ошибку, верните проверку, воспроизведите падение и исправьте код.
-2. При обоснованном изменении добавьте в тело сообщения коммита отдельную строку на каждый файл. Путь от корня должен совпадать целиком. После пути поставьте пробел, длинное тире и ещё один пробел. Причина — минимум 10 символов.
-3. Проверьте итог вручную. Скрипт ищет строки во всех обычных коммитах ветки. Старое объяснение в той же ветке может не относиться к новой правке того же файла.
+1. Compare the expectation with the original requirement. If the agent adapted the test to a bug, restore the assertion, reproduce the failure, and fix the implementation.
+2. For an intentional change, add one line per file to the commit body. The full path from the repository root must match. Follow it with a space, an em dash, another space, and at least ten characters of explanation.
 
-При удалении или переносе теста укажите старый путь. Переименования рассматриваются как удаление и добавление. Используйте имена файлов в UTF-8 без перевода строки. Если путь нельзя разобрать, проверка останавливается с ошибкой.
+   ```text
+   Test-change: tests/test_delivery.py — The owner approved a new threshold of 3500 RUB.
+   ```
 
-## Бюджет перед коммитом
+3. Verify the reason manually. The script searches non-merge commits on the branch. An old explanation may be unrelated to a later edit of the same file.
 
-В существующем pre-commit хуке вызовите `python3 -I harness/run.py budget --staged` и верните ненулевой код при ошибке. Не перезаписывайте действующий хук. Числа задают константы в начале файла. Если инструкции подключает другой клиент, сверьте его правила загрузки.
+Use the old path for deletions and moves. The check treats renames as deletion plus addition. Use UTF-8 paths without line breaks. The check stops if it cannot parse a path.
 
-## Проверка самого комплекта
+## Before committing
+
+Call `python3 -I harness/run.py budget --staged` from your existing pre-commit hook and propagate a nonzero exit code. Preserve the rest of the hook. Adjust the constants at the top of the script for your client's instruction loading rules.
+
+## Test the kit
 
 ```sh
 python3 -I -m unittest discover -s tests -v
 ```
 
-Тесты создают отдельные временные репозитории, используют вымышленные данные и не обращаются к сети.
+Tests use temporary Git repositories and synthetic data. They require no network access.
