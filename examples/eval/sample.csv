@@ -1,0 +1,5 @@
+variant,pair,fee,remaining,accepted,coupons_block,tokens,seconds
+A,1,0,,yes,no,1200,30
+B,1,0,2999|3001,no,no,1800,43
+B,2,0,2999|3001,no,no,1700,38
+A,2,0,2999|3001,no,no,2000,41

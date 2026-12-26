@@ -21,5 +21,7 @@ jobs:
         run: git show "$BASE:harness/run.py" | python3 -I - check "$BASE"
       - name: Бюджет инструкций
         run: python3 -I harness/run.py budget
+      - name: Ссылки вики на строки исторической версии
+        run: python3 -I examples/project-wiki/tools/check_wiki.py --repo demo=.
       - name: Проверки на временных репозиториях
         run: python3 -I -m unittest discover -s tests -v
