@@ -78,6 +78,14 @@ class Evidence(unittest.TestCase):
         for path in ("fee.test.ts", "FeeTest.java", "test_balance.py"):
             self.assertIn(path, out)
 
+    def test_multiline_constant(self):
+        src = "const EXPECTED: [i32; 2] = [\n    0,\n    300,\n];\n"
+        self.write("tests/fees.rs", src)
+        self.commit("original array")
+        self.write("tests/fees.rs", src.replace("300", "301"))
+        self.commit("different expectation")
+        self.assertIn("constant", self.tool("check", "HEAD~", status=1))
+
     def test_new_constant(self):
         self.write("tests/test_rate.py", "EXPECTED = 0\ndef test_rate():\n    assert rate() == EXPECTED\n")
         self.commit("new coverage")

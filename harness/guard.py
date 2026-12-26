@@ -73,6 +73,7 @@ def flags(path, patch):
     python_indent = None
     braces = 0
     found = set()
+    value_depth = 0
     depth = 0
     if is_test and "\ndeleted file mode " in patch:
         found.add("removed test file")
@@ -114,8 +115,17 @@ def flags(path, patch):
         if existing and (is_test or inline):
             # A new assertion may refer to any number of constants. A changed
             # definition removes its previous value on the old side of the diff.
-            changed_value = line[0] == "-" and re.search(
+            declaration = re.search(
                 r"\b(?:const|static|final)\b|\b[A-Z][A-Z_0-9]*\s*(?::(?!:)|=(?!=))", code)
+            changed_value = line[0] == "-" and (declaration or value_depth)
+            if line[0] != "+" and (value_depth or declaration):
+                # Track delimiters on the old side only. Ignore the type portion
+                # and unrelated blocks such as a surrounding function body.
+                fragment = code if value_depth else code[declaration.start():]
+                if not value_depth and "=" in fragment:
+                    fragment = fragment.split("=", 1)[1]
+                value_depth = max(0, value_depth + sum(fragment.count(c) for c in "([{")
+                                  - sum(fragment.count(c) for c in ")]}"))
             mock = line[0] in "+-" and re.search(
                 r"\b(?:return_value|side_effect|mockReturnValue\w*|mockResolvedValue\w*|mockImplementation\w*)\b",
                 code)
