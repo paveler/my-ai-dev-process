@@ -119,6 +119,11 @@ class Evidence(unittest.TestCase):
         for name in [*samples, "test_0.py", "test_1.py", "test_2.py"]:
             self.assertIn(name, out)
 
+    def test_nested_return(self):
+        self.write("fee.test.js", "it('rate', () => {\n if (ok) {\n  return expect(x).toBe(1);\n }\n expect(y).toBe(2);\n});")
+        self.commit("return from a nested block")
+        self.assertIn("early test exit", self.tool("check", "main", status=1))
+
     def test_new_constant(self):
         self.write("tests/test_rate.py", "EXPECTED = 0\ndef test_rate():\n    assert rate() == EXPECTED\n")
         self.commit("new coverage")

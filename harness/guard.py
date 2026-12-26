@@ -69,13 +69,13 @@ BINDING = re.compile(
 
 
 def terminal_expectation(code, lines, position):
-    """Allow a simple returned JS assertion only at the end of its block."""
+    """Allow a simple returned JS assertion only before a simple callback terminator."""
     if not re.fullmatch(r"\s*return\s+(?:await\s+)?expect\s*\([^;]*\)\s*;?\s*", code):
         return False
     for index in range(position + 1, len(lines)):
         row = lines[index]
         if row.startswith((" ", "+")) and row[1:].strip():
-            return row[1:].lstrip().startswith("}")
+            return bool(re.fullmatch(r"\}\s*\)\s*;?", row[1:].strip()))
     return False
 
 
