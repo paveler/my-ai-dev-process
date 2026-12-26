@@ -98,6 +98,27 @@ class Evidence(unittest.TestCase):
         self.commit("different expectation")
         self.assertIn("constant", self.tool("check", "HEAD~", status=1))
 
+    def test_assignment_and_exit_variants(self):
+        mutations = ["EXPECTED += 1", "EXPECTED[0] = 2", "EXPECTED.value = 2"]
+        for i in range(3):
+            self.write(f"test_{i}.py", "EXPECTED = 0\n")
+        self.write("rate_test.go", "var EXPECTED = 1\n")
+        self.commit("old values")
+        for i, change in enumerate(mutations):
+            self.write(f"test_{i}.py", "EXPECTED = 0\n" + change + "\n")
+        samples = {
+            "rate_test.go": "var EXPECTED = 1\nfunc TestFee(t *testing.T) {\n EXPECTED := 0\n}\n",
+            "early.test.ts": "it('fee', () => {\n return expect(x).toBe(1);\n expect(y).toBe(2);\n});",
+            "ManyTest.java": "@RepeatedTest(2)\nvoid check() { return; }",
+            "CostTest.java": '@ParameterizedTest\n@CsvSource({"1,2"}) void cost() { return; }',
+        }
+        for name, value in samples.items():
+            self.write(name, value)
+        self.commit("unreachable or changed expectations")
+        out = self.tool("check", "HEAD~", status=1)
+        for name in [*samples, "test_0.py", "test_1.py", "test_2.py"]:
+            self.assertIn(name, out)
+
     def test_new_constant(self):
         self.write("tests/test_rate.py", "EXPECTED = 0\ndef test_rate():\n    assert rate() == EXPECTED\n")
         self.commit("new coverage")

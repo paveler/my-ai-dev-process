@@ -61,20 +61,35 @@ def dirty():
 # Ignore braces and exit keywords inside single-line literals. This remains
 # a heuristic, not a parser for multiline strings or language-specific syntax.
 LITERAL = re.compile(r"""'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`""")
-EXIT = re.compile(r"\b(?:break|continue|return(?!\s+(?:await\s+)?expect\s*\())\b")
+EXIT = re.compile(r"\b(?:return|continue|break)\b")
+BINDING = re.compile(
+    r"\b([A-Z][A-Z_0-9]*)\b(?:\s*(?:\.\w+|\[[^\]]+\]))*\s*"
+    r"(?::[^:=;]*)?(?:[-+*/%&|^]|<<|>>|:)?=(?!=|>)"
+)
+
+
+def terminal_expectation(code, lines, position):
+    """Allow a simple returned JS assertion only at the end of its block."""
+    if not re.fullmatch(r"\s*return\s+(?:await\s+)?expect\s*\([^;]*\)\s*;?\s*", code):
+        return False
+    for index in range(position + 1, len(lines)):
+        row = lines[index]
+        if row.startswith((" ", "+")) and row[1:].strip():
+            return row[1:].lstrip().startswith("}")
+    return False
 
 
 def flags(path, patch):
     suffix = PurePosixPath(path).suffix
     skip = SKIP.get(suffix)
-    exits = EXIT if skip is JS_SKIP else re.compile(r"\b(?:return|continue|break)\b")
+    lines = patch.splitlines()
     is_test = is_test_path(path)
     inline = False
     python_indent = None
     braces = 0
     found = set()
     value_depth = 0
-    old_names = {name for row in patch.splitlines() if row.startswith((" ", "-"))
+    old_names = {name for row in lines if row.startswith((" ", "-"))
                  for name in re.findall(r"\b[A-Z][A-Z_0-9]*\b", row)}
     depth = 0
     if is_test and "\ndeleted file mode " in patch:
@@ -82,7 +97,7 @@ def flags(path, patch):
     existing = "\nnew file mode " not in patch
     if fixture(path) and existing:
         found.add("changed fixture")
-    for line in patch.splitlines():
+    for position, line in enumerate(lines):
         if line.startswith("@@"):
             depth = 0
             continue
@@ -94,7 +109,7 @@ def flags(path, patch):
         code = LITERAL.sub("''", text).split("//", 1)[0]
         # JUnit data annotations may contain balanced array literals before the method.
         if suffix in (".java", ".kt") and re.match(r"@\w+Source\b", code):
-            code = ""
+            code = re.sub(r"^@\w+Source\s*\([^)]*\)", "", code)
         if line[0] != "-":
             if path.endswith(".py"):
                 indent = len(line[1:]) - len(line[1:].lstrip())
@@ -104,22 +119,23 @@ def flags(path, patch):
                 if re.match(r"(?:async )?def test_\w+\s*\(", text):
                     inline, python_indent = True, indent
             elif not inline and re.search(
-                    r"#\[(?:\w+::)?test\b|@(?:Test|ParameterizedTest|Before(?:Each|All)?)\b|"
+                    r"#\[(?:\w+::)?test\b|@(?:Test|ParameterizedTest|RepeatedTest|TestFactory|Before(?:Each|All)?)\b|"
                     r"\b(?:it|test|describe|beforeEach|beforeAll)(?:\.\w+)*\s*\(|"
                     r"\bfunc\s+(?:\([^)]*\)\s*)?(?:Test|Example|Fuzz|Benchmark)\w*\s*\(", code):
                 inline = True
                 braces = 0
             if inline:
                 braces += code.count("{") - code.count("}")
-        if inline:
-            if line[0] == "+" and exits.search(code):
+        if inline and line[0] == "+" and EXIT.search(code):
+            if skip is not JS_SKIP or not terminal_expectation(code, lines, position):
                 found.add("early test exit")
         if existing and (is_test or inline):
             # A new assertion may refer to any number of constants. A changed
             # definition removes its previous value on the old side of the diff.
             declaration = re.search(
                 r"\b(?:const|static|final)\b|\b[A-Z][A-Z_0-9]*\s*(?::(?!:)|=(?!=))", code)
-            changed_value = line[0] == "-" and (declaration or value_depth)
+            bindings = BINDING.findall(code)
+            changed_value = line[0] == "-" and (declaration or bindings or value_depth)
             if line[0] != "+" and (value_depth or declaration):
                 # Track delimiters on the old side only. Ignore the type portion
                 # and unrelated blocks such as a surrounding function body.
@@ -131,8 +147,7 @@ def flags(path, patch):
             mock = line[0] in "+-" and re.search(
                 r"\b(?:return_value|side_effect|mockReturnValue\w*|mockResolvedValue\w*|mockImplementation\w*)\b",
                 code)
-            binding = re.search(r"\b([A-Z][A-Z_0-9]*)\s*(?::[^=]+)?=(?!=)", code)
-            shadow = line[0] == "+" and binding and binding[1] in old_names
+            shadow = line[0] == "+" and any(name in old_names for name in bindings)
             if changed_value or shadow or mock:
                 found.add("changed test constant or mock")
         if not path.endswith(".py") and line[0] != "-" and braces <= 0 and "}" in code:

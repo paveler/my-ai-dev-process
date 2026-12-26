@@ -38,7 +38,7 @@ Use the old path for deletions and moves. The check treats renames as deletion p
 
 The guard reads diff lines. It looks for removed assertions and tests, explicit skips, focused runs and early exits in recognizable test bodies. It also checks removals of named constant definitions and changes to common mock settings in existing tests. A new assertion using a constant is allowed. Changing an existing fixture, snapshot or golden file calls for review.
 
-The [regression examples](../tests/test_evidence.py) define the tested syntax, including common setup hooks, Go test receivers and single-line JUnit data annotations. A returned JavaScript expectation often represents an asynchronous assertion. The guard leaves it to the reviewer. Multiline literals, project-specific wrappers, generated tests, aliasing, dynamic inputs and nested helpers can still fool line-based detection. Check the complete diff and observed cases before accepting a change.
+The [regression examples](../tests/test_evidence.py) define the tested syntax, including common setup hooks, Go test receivers and single-line JUnit data annotations. A returned JavaScript expectation often represents an asynchronous assertion. The guard allows a simple returned expectation on the last line before a closing brace. Multiline literals, project-specific wrappers, generated tests, aliasing, dynamic inputs and nested helpers can still fool line-based detection. Check the complete diff and observed cases before accepting a change.
 
 ## Before committing
 
