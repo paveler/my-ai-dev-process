@@ -31,6 +31,11 @@ class Evidence(unittest.TestCase):
         for name in paths:
             self.assertIn(name, out)
 
+    def test_loop_break(self):
+        self.write("tests/test_loop.py", "def test_fee():\n    for case in cases:\n        break\n")
+        self.commit("stop loop")
+        self.assertIn("early test exit", self.tool("check", "main", status=1))
+
     def test_stale_reason(self):
         self.commit_with_reason()
         self.write("tests/café 1.py", "def test_fee():\n    assert True\n")
@@ -56,7 +61,9 @@ class Evidence(unittest.TestCase):
         self.write(path, (test_process.ROOT / path).read_text())
         self.commit("approved")
         self.write(path, (self.repo / path).read_text().replace("500", "400"))
+        self.write("wiki/spec/new.md", "another spec")
         self.commit("still marked approved")
+        self.assertNotIn("\0", self.tool("check", "HEAD~", status=1))
         self.assertIn(path, self.tool("check", "HEAD~", status=1))
 
     def test_runs_are_separate(self):

@@ -54,7 +54,7 @@ def check(start, head):
     ok = budget()
     ok = guard(start, head) and ok
     for path in git("diff", "--no-renames", "--name-only", "-z", start, head, "--",
-                    "wiki/spec", "examples/project-wiki/wiki/spec").split("\\0"):
+                    "wiki/spec", "examples/project-wiki/wiki/spec").split("\0"):
         if path:
             print(f"{path} requires a separate owner-approved baseline")
             ok = False

@@ -94,7 +94,7 @@ def flags(path, patch):
             if inline:
                 braces += text.count("{") - text.count("}")
         if inline or (is_test and not path.endswith(".py")):
-            if line[0] == "+" and re.search(r"\b(?:return|continue)\b", text):
+            if line[0] == "+" and re.search(r"\b(?:return|continue|break)\b", text):
                 found.add("early test exit")
         if is_test or inline:
             if line[0] in "+-" and re.search(
