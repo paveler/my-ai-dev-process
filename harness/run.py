@@ -29,7 +29,7 @@ def resolve(ref):
 def budget(staged=False):
     # Читаем именно объекты Git. Локальные незакоммиченные файлы не подменят проверку CI.
     entries = (git("ls-files", "--stage", "-z") if staged
-               else git("ls-tree", "-rz", "HEAD"))
+               else git("ls-tree", "-r", "-z", "HEAD"))
     sizes = {}
     for row in entries.rstrip("\0").split("\0"):
         if not row:

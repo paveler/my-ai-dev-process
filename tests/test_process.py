@@ -108,6 +108,7 @@ class Process(unittest.TestCase):
         subprocess.run(["git", "update-index", "-z", "--index-info"], cwd=self.repo,
                        input=raw_entry, env=self.env, check=True)
         self.run_cmd("git", "commit", "-qm", "добавить тест")
+        self.assertIn("UTF-8", self.tool("budget", status=1))
         self.run_cmd("git", "read-tree", "main")
         self.run_cmd("git", "commit", "-qm", "удалить тест")
         self.assertIn("UTF-8", self.tool("check", "HEAD~", status=1))
