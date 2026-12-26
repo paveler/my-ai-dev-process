@@ -51,6 +51,7 @@ def is_test_path(path):
 
 def dirty():
     paths = git("diff", "--no-renames", "--name-only", "-z", "HEAD").split("\0")
+    paths += git("diff", "--cached", "--no-renames", "--name-only", "-z").split("\0")
     paths += git("ls-files", "--others", "--exclude-standard", "-z").split("\0")
     for path in sorted(set(paths) - {""}):
         if is_test_path(path) or path.endswith(".rs"):
@@ -81,7 +82,8 @@ def flags(path, patch):
         if line[0] != "-":
             if path.endswith(".py"):
                 indent = len(line[1:]) - len(line[1:].lstrip())
-                if python_indent is not None and indent <= python_indent:
+                # A multiline test signature can close at the def indentation.
+                if python_indent is not None and indent <= python_indent and not text.startswith(")"):
                     inline, python_indent = False, None
                 if re.match(r"(?:async )?def test_\w+\s*\(", text):
                     inline, python_indent = True, indent

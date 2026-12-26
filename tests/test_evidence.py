@@ -42,6 +42,11 @@ class Evidence(unittest.TestCase):
         self.commit("update\n\nTest-change: tests/café 1.py — a previous requirement")
         self.tool("check", "main")
 
+    def test_multiline_signature(self):
+        self.write("tests/test_price.py", "def test_fee(\n    self,\n):\n    return\n")
+        self.commit("exit before the check")
+        self.assertIn("tests/test_price.py", self.tool("check", "main", status=1))
+
     def test_dirty_warning(self):
         self.write("tests/local.py", "pass")
         self.assertIn("tests/local.py", self.tool("check", "main"))

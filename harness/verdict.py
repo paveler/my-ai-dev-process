@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
-import sys
+import tempfile
 
 
 def category(message):
@@ -23,12 +23,15 @@ def write(path, identity, reviewer, scope, reply, failure=None):
     path = Path(path).resolve()
     if path.is_relative_to(Path.cwd().resolve()):
         raise ValueError("Store review evidence outside the checkout")
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     clean = reply == "No findings."
     status = "unavailable" if failure else "clean" if clean else "open"
     record = dict(**identity, reviewer=reviewer, scope=scope, result=status, reason=failure,
                   findings=[] if clean or failure else reply.splitlines(), reproduced=None, note="")
-    path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    with tempfile.NamedTemporaryFile("w", dir=path.parent, delete=False, encoding="utf-8") as out:
+        json.dump(record, out, ensure_ascii=False, indent=2)
+        out.write("\n")
+    Path(out.name).replace(path)
     return status
 
 
@@ -47,7 +50,6 @@ def send(adapter, command, material, path, identity, scope, kimi):
         if adapter == "kimi":
             reply = kimi(material)
         else:
-            import tempfile
             with tempfile.TemporaryDirectory() as tmp:
                 proc = subprocess.run([command], input=material, text=True, cwd=tmp,
                                       capture_output=True, timeout=900)

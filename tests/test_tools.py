@@ -17,7 +17,9 @@ class Tools(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.repo = Path(tmp.name)
         self.env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-        self.env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull,
+        state = tempfile.TemporaryDirectory()
+        self.addCleanup(state.cleanup)
+        self.env.update(HOME=state.name, GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull,
                         GIT_AUTHOR_NAME="Test", GIT_COMMITTER_NAME="Test",
                         GIT_AUTHOR_EMAIL="a@example.invalid", GIT_COMMITTER_EMAIL="a@example.invalid")
         self.call("git", "init", "-qb", "main")
@@ -84,6 +86,19 @@ print(json.dumps(dict(role="assistant",content="received")))
         self.assertIn("returned no report", self.script(*args, "--kimi", code=1))
         self.write("kimi", "#!/bin/sh\nexit 3\n")
         self.assertIn("code 3", self.script(*args, "--kimi", code=1))
+
+    def test_failed_turn_cannot_look_clean(self):
+        self.write("a.md", "new")
+        self.commit()
+        self.env["PATH"] = str(self.repo) + os.pathsep + self.env["PATH"]
+        cli = self.write("kimi", """#!/bin/sh
+echo '{"role":"assistant","content":"No findings."}'
+echo '{"type":"turn.ended","error":{"message":"quota exhausted"}}'
+""")
+        cli.chmod(0o700)
+        self.script("harness/run.py", "review", "main", "--kimi", code=1)
+        record, = Path(self.env["HOME"]).rglob("*.json")
+        self.assertEqual(json.loads(record.read_text())["reason"], "quota")
 
     def test_wiki_code(self):
         folder = self.repo / "copy"
