@@ -90,7 +90,7 @@ def flags(path, patch):
             continue
         code = LITERAL.sub("''", text).split("//", 1)[0]
         # JUnit data annotations may contain balanced array literals before the method.
-        if suffix in (".java", ".kt") and code.startswith("@") and not code.startswith(("@Test", "@ParameterizedTest")):
+        if suffix in (".java", ".kt") and re.match(r"@\w+Source\b", code):
             code = ""
         if line[0] != "-":
             if path.endswith(".py"):
