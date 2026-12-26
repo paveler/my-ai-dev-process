@@ -16,7 +16,10 @@ def git(*args):
     p = subprocess.run(["git", *args], capture_output=True)
     if p.returncode:
         raise ValueError(p.stderr.decode(errors="replace").strip() or "Ошибка Git")
-    return p.stdout.decode("utf-8", errors="replace")
+    try:
+        return p.stdout.decode("utf-8", errors="strict" if "-z" in args else "replace")
+    except UnicodeDecodeError as exc:
+        raise ValueError("Путь в Git вне UTF-8. Проверьте имя файла вручную.") from exc
 
 
 def resolve(ref):
@@ -105,9 +108,9 @@ def revision(base):
     return start, head
 
 
-def patch(start, head, *paths):
+def patch(start, head, *paths, context=40):
     return git("--literal-pathspecs", "diff", "--no-ext-diff", "--no-textconv",
-               "--no-color", "--no-renames", "-U40", start, head, "--", *paths)
+               "--no-color", "--no-renames", f"-U{context}", start, head, "--", *paths)
 
 
 def changes(start, head):
@@ -118,18 +121,19 @@ def changes(start, head):
             continue
         if "\n" in path or "\r" in path:
             raise ValueError("Путь с переводом строки не поддерживается")
-        diff = patch(start, head, path)
-        reasons = flags(path, diff)
+        # Для анализа нужны все строки старого файла, включая начало длинного assert.
+        # Ревьюеру по-прежнему выводим только дифф с ограниченным контекстом.
+        reasons = flags(path, patch(start, head, path, context=1_000_000_000))
         if reasons:
             prefix = f"Test-change: {path} — "
             notes = [line[len(prefix):].strip() for line in messages.splitlines()
                      if line.startswith(prefix) and len(line[len(prefix):].strip()) >= 10]
-            yield path, sorted(reasons), notes, diff
+            yield path, sorted(reasons), notes
 
 
 def check(start, head):
     ok = budget()
-    for path, reasons, notes, _ in changes(start, head):
+    for path, reasons, notes in changes(start, head):
         print(f"{path} · {', '.join(reasons)}")
         if notes:
             print("Обоснование для ревью:", " / ".join(notes))
@@ -147,9 +151,9 @@ def review(start, head, tests):
             return
         print("По каждому файлу дай вердикт: обосновано, потеря проверки или мало данных.")
         print("Какой дефект теперь мог бы пройти? Сверь обоснование с исходным требованием.")
-        for path, _, notes, diff in items:
+        for path, _, notes in items:
             print(path, " / ".join(notes) or "Нет обоснования", sep=" — ")
-            print(diff)
+            print(patch(start, head, path))
     else:
         print("Проверь корректность диффа по исходным критериям. Не меняй файлы.")
         print("Для каждой проблемы укажи место, нарушенное условие и воспроизводимый пример.")

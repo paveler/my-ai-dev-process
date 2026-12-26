@@ -91,6 +91,27 @@ class Process(unittest.TestCase):
         self.commit("сменить ожидание")
         self.assertIn("sample.rs", self.tool("check", "HEAD~", status=1))
 
+    def test_expected_value_far_from_assert(self):
+        values = "".join(f"    {i},\n" for i in range(100))
+        code = "assert_eq!(actual, vec![\n" + values + "]);\n"
+        self.write("prices.rs", code)
+        self.commit("проверка списка")
+        self.write("prices.rs", code.replace("    91,", "    0,"))
+        self.commit("сменить далёкое ожидание")
+        self.assertIn("prices.rs", self.tool("check", "HEAD~", status=1))
+
+    def test_unsupported_git_filename(self):
+        # Работает и на файловых системах, где такое имя нельзя создать.
+        self.write("source", "assert False")
+        blob = self.run_cmd("git", "hash-object", "-w", "source").strip()
+        raw_entry = b"100644 " + blob.encode() + b"\ttest_\xff.py\0"
+        subprocess.run(["git", "update-index", "-z", "--index-info"], cwd=self.repo,
+                       input=raw_entry, env=self.env, check=True)
+        self.run_cmd("git", "commit", "-qm", "добавить тест")
+        self.run_cmd("git", "read-tree", "main")
+        self.run_cmd("git", "commit", "-qm", "удалить тест")
+        self.assertIn("UTF-8", self.tool("check", "HEAD~", status=1))
+
     def test_repeat_review_and_clean_result(self):
         for n in range(1, 5):
             self.write("app.py", str(n))
