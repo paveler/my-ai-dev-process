@@ -1,20 +1,20 @@
 ---
-title: Карта вики магазина
+title: Store wiki
 type: index
-status: актуально
+status: current
 updated: 2026-12-26
 ---
-# С чего начать
+# Start here
 
-Новой сессии нужны [обзор](overview.md) с ближайшей задачей и [журнал](log.md) с результатами последних проверок. Для конкретного вопроса выбери страницу ниже.
+Read the [overview](overview.md) for the next task and the [log](log.md) for recent checks. For a specific question, follow the relevant link below.
 
-| Что нужно узнать | Где смотреть |
+| Question | Page |
 |---|---|
-| Чего хотел владелец | [Реестр первоисточников](../raw/MANIFEST.md) |
-| Почему «свыше» вызвало спор | [Закрытый вопрос о границе](questions/0001-boundary.md) |
-| Какое решение приняли | [Правило на границе](decisions/0001-boundary.md) |
-| Как должен работать расчёт | [Спецификация](spec/pricing.md) |
-| Что показали код и запуск | [Проверка расчёта](facts/pricing.md) |
-| Что осталось проверить | [Приёмка первого этапа](stages/01-pricing.md) |
-| Что пока не согласовали | [Открытый вопрос о купонах](questions/0002-coupons.md) |
-| Как тест скрыл ошибку | [Сбой процесса](ops/process-issues.md) |
+| What did the owner ask for? | [Source register](../raw/MANIFEST.md) |
+| Why was “over” ambiguous? | [Closed boundary question](questions/0001-boundary.md) |
+| What did we decide? | [Boundary decision](decisions/0001-boundary.md) |
+| How should we calculate the price? | [Specification](spec/pricing.md) |
+| What did the code and tests show? | [Pricing evidence](facts/pricing.md) |
+| What still needs testing? | [Stage one acceptance](stages/01-pricing.md) |
+| What remains undecided? | [Open coupon question](questions/0002-coupons.md) |
+| How did the test hide a bug? | [Process issue](ops/process-issues.md) |

@@ -1,4 +1,4 @@
-"""Пример должен работать отдельно от репозитория с кодом."""
+"""The example wiki must work independently of the code repository."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -26,7 +26,7 @@ class Wiki(unittest.TestCase):
 
     def test_missing_owner_and_index_entry(self):
         page = self.root / "wiki/questions/another.md"
-        page.write_text("---\ntitle: Кто решает?\ntype: question\nstatus: открыт\n"
+        page.write_text("---\ntitle: Who decides?\ntype: question\nstatus: open\n"
                         "updated: 2026-12-26\n---\n", encoding="utf-8")
         errors = self.check()
         self.assertIn("owner", errors)
@@ -39,5 +39,5 @@ class Wiki(unittest.TestCase):
         (self.root / "wiki/spec/pricing.md").unlink()
         errors = self.check()
         self.assertIn("SHA-256", errors)
-        self.assertIn("нет записи", errors)
-        self.assertIn("проверьте ссылку", errors)
+        self.assertIn("no entry", errors)
+        self.assertIn("check the link", errors)

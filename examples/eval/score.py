@@ -1,4 +1,4 @@
-"""Сравнение парных прогонов одной задачи в свежих сессиях."""
+"""Compare paired runs of the same task in fresh sessions."""
 import csv
 from pathlib import Path
 import sys
@@ -13,26 +13,26 @@ def report(path):
             group = groups[row["variant"]]
             pair = row["pair"]
             if not pair or pair in group:
-                raise ValueError("Проверьте номера пар")
+                raise ValueError("Check the pair IDs")
             tokens, seconds = int(row["tokens"]), int(row["seconds"])
             if min(tokens, seconds) < 0:
-                raise ValueError("Отрицательный расход")
+                raise ValueError("Usage cannot be negative")
             passed = all(row[key] == value for key, value in EXPECTED.items())
             group[pair] = passed, tokens, seconds
     a, b = groups.values()
     if not a or a.keys() != b.keys():
-        raise ValueError("Нужны полные пары A и B")
+        raise ValueError("Provide complete A/B pairs")
     for name, group in groups.items():
         ok, tokens, seconds = map(sum, zip(*group.values()))
-        print(f"{name} · точных ответов {ok}/{len(group)}, токенов {tokens}, секунд {seconds}")
-    print("Пары с изменением результата")
+        print(f"{name} · exact answers {ok}/{len(group)}, {tokens} tokens, {seconds} seconds")
+    print("Pairs with different outcomes")
     for pair in sorted(a):
         if a[pair][0] != b[pair][0]:
-            print(pair, "лучше B" if b[pair][0] else "лучше A")
+            print(pair, "B performed better" if b[pair][0] else "A performed better")
 
 
 if __name__ == "__main__":
     try:
         report(Path(sys.argv[1]))
     except (KeyError, ValueError, IndexError, OSError, TypeError, csv.Error) as error:
-        sys.exit(f"Проверьте файл измерений ({error})")
+        sys.exit(f"Check the measurements file ({error})")

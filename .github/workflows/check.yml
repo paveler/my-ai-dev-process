@@ -1,4 +1,4 @@
-name: Проверки
+name: Checks
 on: [push, pull_request]
 
 permissions:
@@ -13,15 +13,15 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Проверить ветку правилами из базы PR
+      - name: Check the branch using the base revision
         if: github.event_name == 'pull_request'
         shell: bash
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: git show "$BASE:harness/run.py" | python3 -I - check "$BASE"
-      - name: Бюджет инструкций
+      - name: Instruction budget
         run: python3 -I harness/run.py budget
-      - name: Ссылки вики на строки исторической версии
+      - name: Verify wiki references against Git history
         run: python3 -I examples/project-wiki/tools/check_wiki.py --repo demo=.
-      - name: Проверки на временных репозиториях
+      - name: Run integration tests in disposable repositories
         run: python3 -I -m unittest discover -s tests -v

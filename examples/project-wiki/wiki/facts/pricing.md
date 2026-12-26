@@ -1,24 +1,24 @@
 ---
-title: Что проверено в расчёте
+title: Pricing evidence
 type: fact
-status: проверено частично
+status: partially verified
 updated: 2026-12-26
 ---
-# Что проверено в расчёте
+# What the demo actually verified
 
-В финальном состоянии демо проверены четыре из шести примеров [спецификации](../spec/pricing.md). Факты ниже относятся к версии `5a06353` учебного репозитория. Для повторения запустите `python3 -I demo.py` из его корня.
+The final demo state covers four of the six examples in the [spec](../spec/pricing.md). These observations refer to revision `757adc7`. Run `python3 -I demo.py` in the root of the demo repository.
 
-- **Код до правки.** [my-ai-dev-process/demo.py:11@5a06353](https://github.com/paveler/my-ai-dev-process/blob/5a063535de6a2a573234e617a4e02f8cbda50a6b/demo.py#L10-L12) включает равенство. Формулировка из памятки ему противоречила. [Вопрос закрыт](../questions/0001-boundary.md).
-- **Запуск.** При замене `>=` на `>` на границе получаем 300 ₽ вместо нуля. После [изменения ожидания](https://github.com/paveler/my-ai-dev-process/blob/5a063535de6a2a573234e617a4e02f8cbda50a6b/demo.py#L68-L75) тесты проходят, а проверка ветки останавливается. [Что поменяли в процессе](../ops/process-issues.md).
-- **Исправление.** [Возврат исходного теста и правка функции](https://github.com/paveler/my-ai-dev-process/blob/5a063535de6a2a573234e617a4e02f8cbda50a6b/demo.py#L77-L85) сначала воспроизводят сбой, затем дают успешный прогон.
-- **Граница проверки.** В [тестах](https://github.com/paveler/my-ai-dev-process/blob/5a063535de6a2a573234e617a4e02f8cbda50a6b/demo.py#L22-L31) три вызова обычной доставки и один вызов экспресса. Так получено число четыре. Для двух остальных сумм результат экспресса можно вывести из кода, но запуском его не проверяли.
+- **Original behavior.** [The original function](https://github.com/paveler/my-ai-dev-process/blob/757adc7b11e0783199aa4b162530a163af26b6cc/demo.py#L10-L12) includes equality. The old help page contradicted it. The [owner resolved the question](../questions/0001-boundary.md).
+- **Failure.** Replacing `>=` with `>` charges 300 RUB instead of zero at the threshold. [Changing the expected value](https://github.com/paveler/my-ai-dev-process/blob/757adc7b11e0783199aa4b162530a163af26b6cc/demo.py#L68-L75) makes the tests pass, but the branch check rejects the diff. See the [process issue](../ops/process-issues.md).
+- **Fix.** [Restoring the test and correcting the code](https://github.com/paveler/my-ai-dev-process/blob/757adc7b11e0783199aa4b162530a163af26b6cc/demo.py#L77-L85) first reproduces the failure, then produces a passing run.
+- **Coverage.** The [test cases](https://github.com/paveler/my-ai-dev-process/blob/757adc7b11e0783199aa4b162530a163af26b6cc/demo.py#L22-L31) call standard shipping three times and express once. That gives four observations. We can infer what express would cost at the other two totals from the code, but we did not run those cases.
 
-Опорные строки исходного расчёта, тестов и исправления для проверки через Git.
+The following references let the validator check the original rule, express test, and fix in Git.
 
-Код: demo/demo.py:11@5a063535de6a2a573234e617a4e02f8cbda50a6b
+Code: demo/demo.py:11@757adc7b11e0783199aa4b162530a163af26b6cc
 
-Код: demo/demo.py:30@5a063535de6a2a573234e617a4e02f8cbda50a6b
+Code: demo/demo.py:30@757adc7b11e0783199aa4b162530a163af26b6cc
 
-Код: demo/demo.py:81@5a063535de6a2a573234e617a4e02f8cbda50a6b
+Code: demo/demo.py:81@757adc7b11e0783199aa4b162530a163af26b6cc
 
-[Результат приёмки](../stages/01-pricing.md)
+[Acceptance results](../stages/01-pricing.md)

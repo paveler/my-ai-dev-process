@@ -1,15 +1,15 @@
 ---
-title: Расчёт доставки
+title: Shipping rates
 type: overview
-status: идёт приёмка
+status: in acceptance testing
 updated: 2026-12-26
 ---
-# Где остановились
+# Where we left off
 
-Обычная доставка бесплатна от 3 000 ₽ включительно. Это [подтвердил владелец](../raw/answers/2026-12-25-boundary.md). Расчёт проверен на трёх суммах. Экспресс за 500 ₽ проверили только на одной.
+Standard shipping is free at 3,000 RUB or more. The [store owner confirmed](../raw/answers/2026-12-25-boundary.md) the boundary. We tested standard shipping at three amounts and express at only one.
 
-**Следующая сессия.** Открой [приёмку](stages/01-pricing.md) и [результаты запуска](facts/pricing.md). Добавь в учебном проекте две проверки экспресса на 2 999 и 3 001 ₽. Сохрани старые ожидания. Запусти демо и запиши проверенную версию. Пока этого нет, приёмка не завершена.
+**Next session.** Read the [acceptance checklist](stages/01-pricing.md) and [test results](facts/pricing.md). Add express checks for 2,999 and 3,001 RUB in the demo project. Keep the existing expectations. Run the demo and record the revision. Acceptance remains open until those checks run.
 
-[Купоны](questions/0002-coupons.md) в этот этап не входят. Не меняй из-за них расчёт. Выпуск не запланирован.
+[Coupons](questions/0002-coupons.md) are outside this stage. Leave the calculation unchanged for now. No release is planned.
 
-[Карта вики](index.md) · [Журнал](log.md)
+[Wiki index](index.md) · [Activity log](log.md)

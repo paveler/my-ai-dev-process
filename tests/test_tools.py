@@ -1,4 +1,4 @@
-"""Интеграционные проверки на синтетических репозиториях и локальной замене CLI."""
+"""Integration tests with synthetic repositories and a local CLI stub."""
 import json
 import os
 from pathlib import Path
@@ -52,12 +52,12 @@ class Tools(unittest.TestCase):
         self.call("git", "add", "a.md")
         self.write("a.md", "clean")
         out = self.call("git", "commit", "-qm", "ok", code=1)
-        self.assertIn("дифф", out)
+        self.assertIn("diff", out)
         self.assertNotIn("internal-name", out.lower())
-        self.assertIn("сообщение", self.commit("Internal-Name", code=1))
+        self.assertIn("message", self.commit("Internal-Name", code=1))
         self.commit()
         self.write("internal-name.md", "public")
-        self.assertIn("путь", self.commit(code=1))
+        self.assertIn("path", self.commit(code=1))
 
     def test_review(self):
         self.write("a.md", "expected-text")
@@ -65,9 +65,9 @@ class Tools(unittest.TestCase):
         self.commit()
         args = ("harness/run.py", "review", "main", "--spec", "--path", "a.md")
         out = self.script(*args)
-        self.assertIn("Проверь спецификацию", out)
+        self.assertIn("Review the specification", out)
         self.assertNotIn("other-text", out)
-        self.assertIn("контрпример", self.script(*args[:3], "--challenge"))
+        self.assertIn("counterexample", self.script(*args[:3], "--challenge"))
         self.env["PATH"] = str(self.repo) + os.pathsep + self.env["PATH"]
         fake = self.write("kimi", """#!/usr/bin/env python3
 from pathlib import Path
@@ -81,24 +81,24 @@ print(json.dumps(dict(role="assistant",content="received")))
         fake.chmod(0o700)
         self.assertEqual(self.script(*args, "--kimi"), "received\n")
         self.write("kimi", "#!/bin/sh\nexit 0\n")
-        self.assertIn("не вернул отчёт", self.script(*args, "--kimi", code=1))
+        self.assertIn("returned no report", self.script(*args, "--kimi", code=1))
         self.write("kimi", "#!/bin/sh\nexit 3\n")
-        self.assertIn("кодом 3", self.script(*args, "--kimi", code=1))
+        self.assertIn("code 3", self.script(*args, "--kimi", code=1))
 
     def test_wiki_code(self):
         folder = self.repo / "copy"
         shutil.copytree(ROOT / "examples/project-wiki", folder)
         page = folder / "wiki/facts/pricing.md"
-        text = page.read_text().split("Код:")[0]
+        text = page.read_text().split("Code:")[0]
         rev = self.call("git", "rev-parse", "HEAD").strip()
         self.write("a.md", "\nnew")
         for ref, status in [(f"a.md:1@{rev}", 0), (f"a.md:2@{rev}", 1),
                             (f"other.md:1@{rev}", 1), ("a.md:1@0000000", 1)]:
-            page.write_text(text + "Код: demo/" + ref + "\n")
+            page.write_text(text + "Code: demo/" + ref + "\n")
             self.script(folder / "tools/check_wiki.py", "--repo", "demo=.", code=status)
 
     def test_scale(self):
-        self.write("wiki/questions/0001-one.md", "---\nstatus: закрыт\n---\n")
+        self.write("wiki/questions/0001-one.md", "---\nstatus: closed\n---\n")
         self.write("wiki/decisions/0001-change.md", "fact")
         self.commit()
         self.write("history", "## 2026-12-01 Test (base) — OK\n## 2026-12-02 T — LIMIT, time\n")
@@ -111,12 +111,12 @@ print(json.dumps(dict(role="assistant",content="received")))
     def test_migration(self):
         path = "examples/migration/compare.py"
         bad = self.script(path, "--broken", code=1)
-        self.assertIn("3000 расходится состояние", bad)
-        self.assertEqual(self.script(path).count("совпали"), 4)
+        self.assertIn("3000 mismatch in state", bad)
+        self.assertEqual(self.script(path).count("response and state match"), 4)
 
     def test_eval(self):
         path = "examples/eval/score.py"
         sample = ROOT / "examples/eval/sample.csv"
-        self.assertIn("точных ответов 2/2", self.script(path, sample))
+        self.assertIn("exact answers 2/2", self.script(path, sample))
         partial = self.write("incomplete.csv", "\n".join(sample.read_text().splitlines()[:2]))
-        self.assertIn("полные пары", self.script(path, partial, code=1))
+        self.assertIn("complete A/B pairs", self.script(path, partial, code=1))

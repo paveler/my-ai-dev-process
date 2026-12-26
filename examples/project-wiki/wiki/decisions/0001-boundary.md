@@ -1,15 +1,15 @@
 ---
-title: Сохранить бесплатную доставку на границе
+title: Keep free shipping at the threshold
 type: decision
-status: принято
-updated: 2026-12-25
+status: accepted
+updated: 2026-12-26
 ---
-# 0001. Сохранить бесплатную доставку на границе
+# 0001. Keep free shipping at the threshold
 
-25 декабря владелец магазина [подтвердил](../../raw/answers/2026-12-25-boundary.md) включительную границу. При заказе на 3 000 ₽ за обычную доставку берём 0 ₽.
+On December 25 the store owner [confirmed](../../raw/answers/2026-12-25-boundary.md) that the threshold is inclusive. Charge zero for standard shipping on a 3,000 RUB order.
 
-**Контекст.** [Памятка и функция разошлись](../questions/0001-boundary.md). Буквальное «свыше» изменило бы цену для существующих покупателей на 300 ₽. Вариант сохранить поведение согласуется с исходной задачей и ответом владельца.
+**Context.** The [help page and implementation disagreed](../questions/0001-boundary.md). A strict “over” rule would increase the price by 300 RUB for existing customers at the threshold. Preserving the behavior matches both the request and the owner's reply.
 
-**Последствия.** Сохраняем проверку `total >= 3000` и прежние ожидания тестов. Экспресс рассчитываем отдельно в той же функции. Двух фиксированных условий достаточно, справочник тарифов и миграция данных не нужны. В памятке следует написать «от 3 000 ₽ включительно». Публикацию памятки не проверяли.
+**Consequences.** Keep `total >= 3000` and the existing tests. Handle express in the same function. Two fixed conditions suffice, so we can skip a rate catalog and data migration. The help page should say “3,000 RUB or more.” We have not verified publication of that correction.
 
-[Требование](../spec/pricing.md) · [Как проверим](../stages/01-pricing.md)
+[Requirement](../spec/pricing.md) · [Acceptance plan](../stages/01-pricing.md)

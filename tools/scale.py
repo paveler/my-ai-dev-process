@@ -1,4 +1,4 @@
-"""Сводка без имён, путей, текстов и идентификаторов. Все операции локальные."""
+"""Local counts only. Omit names, paths, text and identifiers."""
 import argparse
 from collections import Counter
 import json
@@ -13,7 +13,7 @@ def git(repo, *args):
 
 def counts(repo, ref):
     if git(repo, "rev-parse", "--is-shallow-repository").strip() != "false":
-        raise ValueError("Для подсчёта нужна полная история")
+        raise ValueError("A full Git history is required")
     rev = git(repo, "rev-parse", "--verify", "--end-of-options", ref + "^{commit}").strip()
     commits = int(git(repo, "rev-list", "--count", "--no-merges", rev))
     subjects = git(repo, "log", "--first-parent", "--merges", "--format=%s", rev)
@@ -25,11 +25,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wiki", nargs=2, required=True, metavar=("DIR", "REF"))
     parser.add_argument("--repo", nargs=2, action="append", default=[], metavar=("DIR", "REF"))
-    parser.add_argument("--history", type=Path, help="журнал с заголовками ## YYYY-MM-DD … — OK")
+    parser.add_argument("--history", type=Path, help="log with headings like ## YYYY-MM-DD … — OK")
     args = parser.parse_args()
     repos = [args.wiki, *args.repo]
     if len({Path(path).resolve() for path, _ in repos}) != len(repos):
-        parser.error("одна папка указана дважды")
+        parser.error("duplicate directory")
     versions = [counts(*pair) for pair in repos]
     wiki, rev = args.wiki[0], versions[0][0]
     paths = git(wiki, "ls-tree", "-r", "-z", "--name-only", rev, "--", "wiki/").split("\0")
@@ -39,7 +39,9 @@ def main():
     for p in questions:
         text = git(wiki, "show", f"{rev}:{p}")
         header = text.split("---\n", 2)
-        closed += len(header) == 3 and "status: закрыт" in header[1].splitlines()
+        # Existing wikis may still use the original status label.
+        closed += len(header) == 3 and any(
+            line in ("status: closed", "status: закрыт") for line in header[1].splitlines())
     result = dict(repos=len(versions), commits=sum(c for _, c, _ in versions),
                   merged=sum(m for _, _, m in versions), pages=len(pages),
                   decisions=sum(bool(re.fullmatch(r"wiki/decisions/\d{4}-[^/]+\.md", p))
@@ -49,7 +51,7 @@ def main():
         events = re.findall(r"^## (\d{4}-\d\d-\d\d) .* — (OK|AUTH|LIMIT|FAIL)\b",
                             args.history.read_text(encoding="utf-8"), re.M)
         if not events:
-            parser.error("нет записей указанного формата")
+            parser.error("no entries match the expected format")
         result["review"] = dict(Counter(state for _, state in events))
         result["range"] = [min(day for day, _ in events), max(day for day, _ in events)]
     print(json.dumps(result, indent=2))

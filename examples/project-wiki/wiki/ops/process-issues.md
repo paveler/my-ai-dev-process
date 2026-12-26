@@ -1,13 +1,13 @@
 ---
-title: Ошибки процесса
+title: Process issues
 type: ops
-status: наблюдаем
+status: monitoring
 updated: 2026-12-26
 ---
-# 001. Тест подогнали под ошибку
+# 001. A test changed to match a bug
 
-[Демо](../facts/pricing.md) показывает, как при изменении функции и ожидания в одной ветке зелёные тесты скрыли нарушение [согласованного условия](../decisions/0001-boundary.md).
+The [demo](../facts/pricing.md) shows how changing the code and the expected value together hid a violation of the [agreed rule](../decisions/0001-boundary.md).
 
-**Причина.** При проверке смотрели только на результат запуска. **Изменение.** Проверять дифф тестов отдельно, требовать обоснование и сверять его с согласованным требованием.
+**Cause.** The reviewer looked only at the test outcome. **Change.** Review the test diff separately, require a reason, and check the reason against the approved requirement.
 
-**Повторная проверка.** На версии `5a06353` команда `python3 -I demo.py` в учебном проекте останавливает вариант с подменой ожидания и пропускает исправление. Осталось проверить, заметит ли ревьюер формальное обоснование, которое противоречит задаче.
+**Follow-up.** On `757adc7` the command `python3 -I demo.py` rejects the changed expectation and accepts the corrected implementation. We still need to see whether a reviewer catches a plausible explanation that contradicts the request.

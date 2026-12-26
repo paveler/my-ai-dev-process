@@ -1,25 +1,29 @@
 ---
-title: Журнал учебного проекта
+title: Activity log
 type: log
-status: ведётся
+status: active
 updated: 2026-12-26
 ---
-# Журнал учебного проекта
+# Activity log
 
-Даты постановки и согласования вымышлены. Проверку можно повторить на указанной версии.
+The request and decision dates belong to a fictional scenario. The checks are reproducible on the specified revision.
 
-## 2026-12-24 · ingest · Получена задача
+## 2026-12-24 · ingest · Request received
 
-Из [постановки](../raw/briefs/2026-12-24-express.md) неясно, менять ли цену на границе. Задали [вопрос владельцу](questions/0001-boundary.md). До ответа сохраняем старый тест.
+The [brief](../raw/briefs/2026-12-24-express.md) left the threshold ambiguous. We [asked the owner](questions/0001-boundary.md) and kept the old test pending an answer.
 
-## 2026-12-25 · decision · Владелец подтвердил порог
+## 2026-12-25 · decision · Owner confirmed the threshold
 
-Сохранили [ответ](../raw/answers/2026-12-25-boundary.md), приняли [решение](decisions/0001-boundary.md) и записали [шесть критериев](spec/pricing.md). [Купоны](questions/0002-coupons.md) отложены.
+Saved the [answer](../raw/answers/2026-12-25-boundary.md), recorded the [decision](decisions/0001-boundary.md), and wrote [six acceptance examples](spec/pricing.md). Deferred [coupons](questions/0002-coupons.md).
 
-## 2026-12-26 · code · Проверили четыре примера
+## 2026-12-26 · code · Four examples verified
 
-В учебном репозитории на `5a06353` запустили `python3 -I demo.py`. [Результаты](facts/pricing.md) и [проблема с тестом](ops/process-issues.md) записаны. Следующий шаг — [два оставшихся примера экспресса](stages/01-pricing.md).
+Ran `python3 -I demo.py` on `5a06353`. Recorded the [results](facts/pricing.md) and [test issue](ops/process-issues.md). Next up are the [two remaining express cases](stages/01-pricing.md).
 
-## 2026-12-26 · lint · Проверили ссылки на код
+## 2026-12-26 · lint · Checked references
 
-В [отчёт](facts/pricing.md) добавлены три ссылки для автоматической проверки. В полном клоне команда `python3 -I examples/project-wiki/tools/check_wiki.py --repo demo=.` нашла все три строки на версии `5a06353`. Новых проверок тарифа этот запуск не добавил.
+The [evidence page](facts/pricing.md) gained three machine-readable references. The validator found all three lines on `5a06353`. This added no shipping coverage.
+
+## 2026-12-26 · ops · Published the English example
+
+Translated the two fictional source fixtures and registered their new hashes. The original files remain in Git history. Repeated the same demo on `757adc7` and updated the [code references](facts/pricing.md). The same two express checks remain open.

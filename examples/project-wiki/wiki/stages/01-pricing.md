@@ -1,17 +1,17 @@
 ---
-title: Приёмка расчёта
+title: Pricing acceptance
 type: stage
-status: в работе
+status: in progress
 updated: 2026-12-26
 ---
-# Приёмка расчёта
+# Pricing acceptance
 
-Этап остаётся открытым. Сверяем [шесть обещанных примеров](../spec/pricing.md) с [прогоном на 5a06353](../facts/pricing.md).
+This stage remains open. Compare the [six promised examples](../spec/pricing.md) with the [run on 757adc7](../facts/pricing.md).
 
-| Проверка | Ожидание | Наблюдение |
+| Check | Expected | Observed |
 |---|---|---|
-| Обычная, 2 999 / 3 000 / 3 001 ₽ | 300 / 0 / 0 ₽ | Все три совпали |
-| Экспресс, 3 000 ₽ | 500 ₽ | Совпало |
-| Экспресс, 2 999 и 3 001 ₽ | По 500 ₽ | Не запускали |
+| Standard at 2,999 / 3,000 / 3,001 RUB | 300 / 0 / 0 RUB | All three matched |
+| Express at 3,000 RUB | 500 RUB | Matched |
+| Express at 2,999 and 3,001 RUB | 500 RUB each | Neither ran |
 
-Дальше нужны два вызова экспресса, повторный прогон и запись результата в [журнал](../log.md). После этого передать владельцу на приёмку. [Вопрос о купонах](../questions/0002-coupons.md) этому не мешает.
+Add the two express calls, rerun the demo, and record the results in the [log](../log.md). Then ask the owner to accept the work. The [coupon question](../questions/0002-coupons.md) does not block this stage.

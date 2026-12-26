@@ -1,4 +1,4 @@
-"""Одинаковые входы для двух версий. Сравниваем и ответ, и состояние после вызова."""
+"""Run both versions on identical inputs and compare responses and persisted state."""
 import argparse
 from copy import deepcopy
 
@@ -15,7 +15,7 @@ def replacement(total, orders, broken):
     if total < 0:
         return {"status": 400}
     fee = 300 if total < 3000 else 0
-    # В учебной версии ответ верен, ошибка возникает только при сохранении.
+    # In the broken version only the stored fee is wrong.
     saved = 300 if broken and total == 3000 else fee
     orders.append({"total": total, "fee": saved})
     return {"status": 201, "fee": fee}
@@ -30,18 +30,18 @@ def run(broken):
         new = replacement(total, after, broken)
         different = []
         if old != new:
-            different.append("ответ")
+            different.append("response")
         if before != after:
-            different.append("состояние")
+            different.append("state")
         if different:
             failures += 1
-            print(total, "расходится", ", ".join(different), (old, before), (new, after))
+            print(total, "mismatch in", ", ".join(different), (old, before), (new, after))
         else:
-            print(total, "совпали ответ и состояние")
+            print(total, "response and state match")
     return int(failures > 0)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--broken", action="store_true", help="воспроизвести потерю границы")
+    parser.add_argument("--broken", action="store_true", help="reproduce the boundary error")
     raise SystemExit(run(parser.parse_args().broken))

@@ -1,8 +1,8 @@
-# Реестр источников
+# Source register
 
-Оба материала вымышлены. Даты относятся к учебному сценарию. Хэш рассчитан по байтам файла.
+Both files are English versions of fictional materials. Dates belong to the scenario. Hashes cover the exact bytes of the English files.
 
-| Дата | Происхождение | Файл | SHA-256 |
+| Date | Origin | File | SHA-256 |
 |---|---|---|---|
-| 2026-12-24 | Постановка владельца | [2026-12-24-express](briefs/2026-12-24-express.md) | eb689533038ae912496190c3e7c465497e08976a38c6f7f31dc20f733d274235 |
-| 2026-12-25 | Уточнение владельца | [2026-12-25-boundary](answers/2026-12-25-boundary.md) | 5c8fb28d53a889c864372dd349f14dc2c8968aa45e5fe4962cde6e9e781f145d |
+| 2026-12-24 | Store owner’s request | [2026-12-24-express](briefs/2026-12-24-express.md) | 881f54c4ada4318b80125cdcd9e49de63380d8d3cb7f8fd24418fd7a4674f7cd |
+| 2026-12-25 | Store owner’s clarification | [2026-12-25-boundary](answers/2026-12-25-boundary.md) | ceecd9628de9de0d316d9eb71ba92fdb75bce867545cb7c8fe79566a229124a5 |
