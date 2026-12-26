@@ -97,7 +97,8 @@ def flags(path, patch):
                     inline, python_indent = True, indent
             elif not inline and re.search(
                     r"#\[(?:\w+::)?test\b|@(?:Test|ParameterizedTest|Before(?:Each|All)?)\b|"
-                    r"\b(?:it|test|describe|beforeEach|beforeAll)(?:\.\w+)*\s*\(|\bfunc Test\w+", code):
+                    r"\b(?:it|test|describe|beforeEach|beforeAll)(?:\.\w+)*\s*\(|"
+                    r"\bfunc\s+(?:\([^)]*\)\s*)?(?:Test|Example|Fuzz|Benchmark)\w*\s*\(", code):
                 inline = True
                 braces = 0
             if inline:
@@ -106,9 +107,14 @@ def flags(path, patch):
             if line[0] == "+" and EXIT.search(code):
                 found.add("early test exit")
         if existing and (is_test or inline):
-            if line[0] in "+-" and re.search(
-                    r"\b(?:[A-Z][A-Z_0-9]+|const|static|final|return_value|side_effect|"
-                    r"mockReturnValue\w*|mockResolvedValue\w*|mockImplementation\w*)\b", text):
+            # A new assertion may refer to any number of constants. A changed
+            # definition removes its previous value on the old side of the diff.
+            changed_value = line[0] == "-" and re.search(
+                r"\b(?:const|static|final)\b|\b[A-Z][A-Z_0-9]*\s*(?::[^=]+)?=(?!=)", code)
+            mock = line[0] in "+-" and re.search(
+                r"\b(?:return_value|side_effect|mockReturnValue\w*|mockResolvedValue\w*|mockImplementation\w*)\b",
+                code)
+            if changed_value or mock:
                 found.add("changed test constant or mock")
         if not path.endswith(".py") and line[0] != "-" and braces <= 0 and "}" in code:
             inline = False

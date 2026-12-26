@@ -51,6 +51,22 @@ class Evidence(unittest.TestCase):
         for path in ("ui/first.test.ts", "ui/setup.test.ts", "RateTest.java"):
             self.assertIn(path, out)
 
+    def test_new_assertion_in_existing_file(self):
+        source = "#[test]\nfn status() {\n}\n"
+        self.write("tests/status.rs", source)
+        self.commit("start test")
+        self.write("tests/status.rs", source.replace("}", "    const EXPECTED: u16 = 200;\n    assert_eq!(StatusCode::OK, EXPECTED);\n}"))
+        self.commit("increase coverage")
+        self.tool("check", "HEAD~")
+
+    def test_go_receivers_and_examples(self):
+        self.write("rate_test.go", "func (s *Suite) TestPrice() {\n    return\n}\n")
+        self.write("example_test.go", "func ExamplePrice() {\n    return\n}\n")
+        self.commit("skip Go bodies")
+        out = self.tool("check", "main", status=1)
+        self.assertIn("rate_test.go", out)
+        self.assertIn("example_test.go", out)
+
     def test_new_constant(self):
         self.write("tests/test_rate.py", "EXPECTED = 0\ndef test_rate():\n    assert rate() == EXPECTED\n")
         self.commit("new coverage")
