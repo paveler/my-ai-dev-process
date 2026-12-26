@@ -59,16 +59,20 @@ CHECK = re.compile(
     r"|\b(?:def\s+test_\w*|func\s+Test\w*|(?:it|test)\s*\()"
     r"|#\[(?:\w+::)?(?:test|should_panic)\b|@(?:Test|ParameterizedTest)\b"
 )
-SKIP = re.compile(
-    r"#\[ignore\b|\b(?:it|test|describe)\.(?:skip|todo|only)\b|@Disabled\b"
-    r"|\b(?:pytest(?:\.mark)?|unittest)\.(?:skip\w*|xfail)\b|\bt\.Skip\w*\("
-)
-EXTENSIONS = {".py", ".js", ".jsx", ".ts", ".tsx", ".rs", ".go", ".java", ".kt"}
+JS_SKIP = re.compile(r"\b(?:it|test|describe)\.(?:skip|todo|only)\b")
+JVM_SKIP = re.compile(r"@(?:Disabled|Ignore)\b")
+SKIP = {
+    ".rs": re.compile(r"#\[ignore\b"),
+    ".py": re.compile(r"\b(?:pytest(?:\.mark)?|unittest)\.(?:skip\w*|xfail)\b"),
+    ".go": re.compile(r"\bt\.Skip\w*\("),
+    ".java": JVM_SKIP,
+    ".kt": JVM_SKIP,
+    **{ext: JS_SKIP for ext in (".js", ".jsx", ".ts", ".tsx")},
+}
 
 
 def flags(path, patch):
-    if PurePosixPath(path).suffix not in EXTENSIONS:
-        return set()
+    skip = SKIP[PurePosixPath(path).suffix]
     found = set()
     depth = 0
     for line in patch.splitlines():
@@ -81,7 +85,7 @@ def flags(path, patch):
         if not text or text.startswith(("//", "# ", "/*", "* ")):
             continue
         if line[0] == "+":
-            if SKIP.search(text):
+            if skip.search(text):
                 found.add("пропуск или выбор части тестов")
             continue
         match = CHECK.search(text)
@@ -110,7 +114,7 @@ def changes(start, head):
     paths = git("diff", "--name-only", "--no-renames", "-z", start, head).split("\0")
     messages = git("log", "--no-merges", "--format=%B", f"{start}..{head}")
     for path in paths:
-        if PurePosixPath(path).suffix not in EXTENSIONS:
+        if PurePosixPath(path).suffix not in SKIP:
             continue
         if "\n" in path or "\r" in path:
             raise ValueError("Путь с переводом строки не поддерживается")

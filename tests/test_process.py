@@ -106,6 +106,13 @@ class Process(unittest.TestCase):
     def test_invalid_base_fails(self):
         self.tool("check", "missing", status=1)
 
+    def test_adopt_kit_in_existing_project(self):
+        for path in (ROOT / "harness").rglob("*"):
+            if path.is_file() and path.suffix in {".md", ".py"}:
+                self.write(path.relative_to(ROOT), path.read_text(encoding="utf-8"))
+        self.commit("добавить комплект")
+        self.tool("check", "main")
+
     def test_demo(self):
         output = self.run_cmd(sys.executable, "-I", ROOT / "demo.py")
         self.assertIn("Тесты и дифф прошли", output)
