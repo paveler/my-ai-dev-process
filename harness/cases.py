@@ -34,7 +34,7 @@ def approved(repo, ref, path):
 
 def execute(folder, argv, timeout=120):
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-    return subprocess.run(argv, cwd=folder, capture_output=True, text=True,
+    return subprocess.run(argv, cwd=folder, capture_output=True,
                           timeout=timeout, env=env)
 
 
@@ -62,7 +62,7 @@ def collect(repo, ref, path, report=None):
             expected = {"exit": row.get("exit", 0), "stdout": row["stdout"]}
             try:
                 result = execute(folder, argv)
-                actual = {"exit": result.returncode, "stdout": result.stdout}
+                actual = {"exit": result.returncode, "stdout": result.stdout.decode("utf-8")}
             except (OSError, subprocess.TimeoutExpired):
                 actual = None
             results[name] = dict(argv=argv, expected=expected, observed=actual)
@@ -132,7 +132,7 @@ def pricing(ref, target, report):
             argv = [sys.executable, "-I", "-B", "-c", TRACE, str(Path(__file__).with_name("run.py"))]
             result = execute(tmp, argv)
             if result.returncode:
-                raise ValueError("Demo failed: " + result.stderr[-1000:])
+                raise ValueError("Demo failed: " + result.stderr[-1000:].decode(errors="replace"))
             for total, service, price in json.loads(result.stdout):
                 case = cases[f"{total}/{service}"]
                 if case["observed"] is None or case["observed"] == case["expected"]:
@@ -145,7 +145,7 @@ def pricing(ref, target, report):
                 if result.returncode:
                     continue
                 for service in ("Standard", "Express"):
-                    values = [line for line in result.stdout.splitlines() if line.startswith(service + " ")]
+                    values = [line for line in result.stdout.decode("utf-8").splitlines() if line.startswith(service + " ")]
                     case = cases[f"{total}/{service.lower()}"]
                     case["argv"] = argv
                     if values:
