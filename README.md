@@ -147,5 +147,3 @@ Test-change: tests/test_delivery.py — The May 15 pricing decision raised the f
 - Checks run locally by default. **`review … --kimi` sends the diff to an external model** through the configured Kimi Code CLI. Inspect [what gets sent](harness/review.md#run-a-review-from-the-terminal) and confirm that your team permits it first.
 
 [Project memory and releases](harness/workflow.md) · [Command reference](harness/commands.md) · [Tests](tests/)
-
-Sergey Parshikov's [development process](https://github.com/0xParshikov/Product-Development-Process-by-0xParshikov) informed how I track recurring mistakes, set review boundaries, and verify the original user scenario.
