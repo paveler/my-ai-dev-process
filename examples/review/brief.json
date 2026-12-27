@@ -1,0 +1,14 @@
+{
+  "request": "Prevent bulk jobs from consuming the last worker.",
+  "scope": "One process, including retries and recovery.",
+  "exclude": "Cross-host scheduling and billing.",
+  "reuse": "Current worker count and queue.",
+  "invariants": "Reserve one worker for interactive jobs. Fail closed on stale readings.",
+  "complex": true,
+  "cases": [
+    {"name":"below", "input":[0], "expected":[false]},
+    {"name":"equal", "input":[1], "expected":[false]},
+    {"name":"above", "input":[2], "expected":[true]},
+    {"name":"stale and recovery", "input":[3,null,1,2], "expected":[true,false,false,true]}
+  ]
+}

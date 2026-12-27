@@ -79,6 +79,8 @@ The approved page must match wiki HEAD and the working file. The runner starts e
 
 ## Review evidence
 
+Add `--cycle /absolute/private/directory --phase full|cross|delta|final` for [managed reviews](cycle.md). Only `final` can satisfy the branch gate. A standalone full branch review is treated as final. Older reports without a phase need a fresh review.
+
 ```sh
 python3 -I harness/run.py review origin/main --adapter cmd --cmd /opt/team/reviewer --artifact /tmp/review.json
 python3 -I harness/run.py check origin/main --require-review /tmp/review.json

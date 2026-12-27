@@ -44,6 +44,8 @@ An accepted decision carries over to the next chat. Cite its revision and check 
 
 ## Reviewing a spec before coding
 
+For a substantial spec, start a [review cycle](cycle.md) with the agreed boundaries, reuse, invariants and executable cases before the first pass.
+
 **1. Draft.** “Standard shipping is free over 3,000 RUB. Keep the existing rate.” The agent finds `>=` in the old function. Before coding, it adds that observation, the source, and testable examples to the spec diff. A ticket number and link alone give an independent reader too little context.
 
 **2. Independent review.** Commit the draft on a separate wiki branch. Run the neighboring project's tool from the wiki root. Substitute your base for `origin/main`.

@@ -6,6 +6,8 @@ The reviewer starts with a fresh context. Provide the requirement, acceptance cr
 
 Models in the same family can share blind spots even in separate sessions. For instance, both might take a successful API response as proof that an order was saved. That's why I choose a different model family for review. I still ask the agent to read the order back and compare its contents.
 
+For repeated fixes or architecture changes, use the [review cycle](cycle.md) from the start. Complex tasks get an independent second family after the first triage. A separate question about a serious unresolved risk is still available for ordinary work.
+
 ## One pass
 
 1. Commit the changes on your branch. Run `git status --short` and confirm that all intended files are included. Check the PR base.
@@ -47,7 +49,7 @@ Review flagged files separately. Trace the explanation back to the decision. Fin
 
 ## Before round five
 
-Starting with the fourth distinct revision with open findings, the script prompts you to investigate. Record the decision at the end of the note.
+For a manual series, the fourth distinct revision with open findings triggers a reminder. The [managed cycle](cycle.md#when-the-review-stalls) enforces checkpoints before another call. Record the decision at the end of the note.
 
 - **Same defect again.** Obtain a reproducible test first.
 - **Every fix breaks a neighboring case.** Simplify the design or split the change.

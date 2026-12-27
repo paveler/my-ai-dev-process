@@ -8,6 +8,7 @@ I want to be able to switch models tomorrow and pick up where I left off. That's
 
 ## Principles
 
+- **Review must converge.** Each pass should resolve a specific uncertainty. A repeated finding needs stronger evidence. A change in scope needs a decision. A persistent disagreement calls for a different method or an independent perspective. I [review fixes in context](harness/cycle.md) and give the final reviewer the full change with fresh eyes. More rounds alone do not establish correctness.
 - **The agent that implements a change must not be able to unilaterally redefine what counts as success.** The owner approves the criteria. A runner reads that version and records what it actually observed. If the requirement changes, the owner approves a new baseline before the implementation can pass.
 - **Models are replaceable.** I currently use Codex for development and Kimi for review. The wiki, acceptance criteria, and tests survive a switch. A [command adapter](harness/commands.md#review-evidence) lets teams use their own reviewer.
 - **I assume a frontier model.** The agent should be able to explore unfamiliar code, make a plan, choose tools, and verify its work. I don't try to compensate for missing skills with a dozen specialized roles or long chains of prompts.
@@ -144,7 +145,7 @@ Use a [trusted base and independent observations](harness/commands.md#acceptance
 Test-change: tests/test_delivery.py — The May 15 pricing decision raised the free shipping threshold to 3500 RUB.
 ```
 
-**Repeated reviews.** When you record a fourth distinct revision with open findings, the script prompts you to investigate. Is the same issue recurring? Did the fix break a neighboring case? Did the scope change? Open blockers stay open.
+**Repeated reviews.** A [review cycle](harness/cycle.md) keeps findings and decisions across sessions. It checks a [decision table](examples/review/brief.json) before a complex review, sends only the changes for follow-ups and requires a new approach when findings persist. A partial review cannot satisfy the final check.
 
 ## Adopt the parts you need
 

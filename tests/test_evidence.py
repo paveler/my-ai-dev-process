@@ -205,6 +205,36 @@ class Evidence(unittest.TestCase):
         cli.chmod(0o700)
         return cli
 
+    def test_cycle_adapter(self):
+        self.write("new", "one")
+        self.commit("revision")
+        cli = self.client("""cat > "$0.input"
+echo 'REVIEW_USAGE={"calls":1,"output":15}' >&2
+echo 'No findings.'""")
+        folder = cli.parent
+        report = folder / "artifact"
+        root = folder / "state"
+        brief = folder / "brief"
+        brief.write_text(json.dumps(dict(request="rate", scope="delivery", exclude="billing",
+                                         reuse="table", invariants="fees", complex=False)))
+        self.run_cmd("python3", "-I", test_process.ROOT / "harness/cycle.py", "init", root, brief)
+        run = ("review", "main", "--adapter", "cmd", "--cmd", cli, "--family", "alpha",
+               "--artifact", report, "--cycle", root, "--phase")
+        check = ("check", "main", "--require-review", report)
+        self.tool(*run, "full")
+        self.tool(*check, status=1)
+        self.write("new", "two")
+        self.commit("change")
+        self.tool(*run, "delta")
+        self.assertIn("-+one", (folder / "client.input").read_text())
+        self.assertEqual(json.loads(report.read_text())["effort"], "low")
+        self.tool(*check, status=1)
+        self.tool(*run, "final")
+        self.tool(*check)
+        self.assertEqual(json.loads(report.read_text())["usage"]["output"], 15)
+        self.assertNotIn("Prior decisions:", (folder / "client.input").read_text())
+        self.tool(*run, "final", status=1)
+
     def test_verdict(self):
         self.write("new", "code")
         self.commit("revision")

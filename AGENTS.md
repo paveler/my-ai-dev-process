@@ -16,6 +16,8 @@ For new behavior, read [the specification workflow](harness/process.md). Arrange
 2. Check existing behavior. For a new mechanism, explain what you can reuse, omit, or remove. Record a [decision](harness/templates/decision.md) if the choice will outlive the task.
 3. Ask only when the answer affects behavior, reversibility, or authorization. Handle technical details within the agreed scope.
 
+For architecture or repeated fixes, start a [review cycle](harness/cycle.md) before the first pass. Pin scope and invariants, exercise decision tables, and use a second family early for complex changes. Review fixes as deltas. Require a fresh final review. Record the evidence for checkpoints after 2, 3, 4 and 6 reports with findings.
+
 ## Implementation
 
 - Reproduce a bug with an automated test on the old code. Build or environment failures do not count. Record the command and why the test failed.
