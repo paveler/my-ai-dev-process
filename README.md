@@ -6,9 +6,9 @@ The **project wiki** is where we make that agreement explicit. We turn the reque
 
 This repo contains the **development harness** I use around that wiki. The instructions guide the agent through implementation and testing. The tools flag weakened tests, prepare the diff for independent review, and run the approved examples against the candidate code. The agent records the results and remaining gaps in the wiki. That’s what I use to make the acceptance decision.
 
-![The owner and agent define the work. A coding agent builds and tests it. A different model family reviews it. The product owner accepts the result. All four stages share a Git wiki.](assets/workflow.svg)
+[![The project wiki connects the product owner, coding agent, independent reviewer and automated checks. They share the spec, design decisions and evidence.](assets/workflow.svg)](assets/workflow.svg)
 
-[Explore the wiki](examples/project-wiki/) · [Read the agent instructions](AGENTS.md) · [Run the demo](#demo--when-passing-tests-hide-a-bug) · [Engineering practices](#engineering-practices-in-action) · [Adopt the workflow](#adopt-the-parts-you-need)
+[Explore the wiki](examples/project-wiki/) · [Read the agent instructions](AGENTS.md) · [Review cycle](#review-must-converge) · [Run the demo](#demo--when-passing-tests-hide-a-bug) · [Engineering practices](#engineering-practices-in-action) · [Adopt the workflow](#adopt-the-parts-you-need)
 
 ## Principles
 
@@ -30,7 +30,17 @@ A model can misread a requirement and make the same mistake in the code and the 
 
 I currently use Codex to implement and Kimi to review. For complex designs, I bring in Grok early to look for counterexamples. The process works with [other reviewers](harness/commands.md#review-evidence) too. The wiki, tests, and acceptance criteria stay with the project.
 
-**Review must converge.** One task took [20 rounds of code review and 14 more for documentation](examples/field-notes.md). Now, if a finding keeps coming back, I ask for a failing test. If a proposed fix expands the scope, I decide whether it belongs in this task. When reviewers disagree, we try a different experiment. We [review just the changes since the last pass](harness/cycle.md) while fixing issues, then give a fresh reviewer the complete final diff.
+### Review must converge
+
+One task took [20 rounds of code review and 14 more for documentation](examples/field-notes.md). Now, if a finding keeps coming back, I ask for a failing test. If a proposed fix expands the scope, I decide whether it belongs in this task. When reviewers disagree, we try a different experiment.
+
+For a small change, a single independent review can be enough. For larger changes I use the same [review cycle](harness/cycle.md) twice, once for the draft spec and again for the implementation.
+
+[![Start with a full review. Resolve findings, get a second model family’s view once for complex work, and check fixes as deltas. A fresh final review either returns findings or sends the result to the owner.](assets/review-cycle.svg)](assets/review-cycle.svg)
+
+After the first pass (`full`), the author checks each finding. On complex work, a different model family gets the current patch and agreed cases without seeing earlier verdicts (`cross`). When we fix something, the reviewer gets the changes and our decisions on previous findings (`delta`). The final reviewer starts fresh with the complete change (`final`).
+
+Only reports with findings count toward the [checkpoints](harness/cycle.md#when-the-review-stalls). We track calls, tokens and confirmed defects to see what each pass costs and what it catches. A round count can trigger a change of approach. It can never clear a blocker.
 
 ### Check what the user actually gets
 
