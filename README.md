@@ -1,14 +1,40 @@
-# How I use a Git wiki to build software with AI agents
+# How I build software with AI agents
 
-**Every task starts and ends in the project wiki.** It’s where I record what I want the product to do, where the agent brings me decisions I need to make, and where we check the result against the original request.
+As the product owner, I decide what the software should do and whether to accept the result. I give the coding agent the freedom to design, implement, and test the change. **How do I know the agent delivered what we agreed on, especially when it wrote the tests too?**
 
-The most important distinction in the wiki is between **what we agreed to** and **what we verified**. The spec holds the examples I approved. A separate page records which examples actually ran, on which revision, and what happened. If we agreed on six cases and only four ran, I want to see the two gaps even when every test passed.
+The **project wiki** is where we make that agreement explicit. We turn the request into a spec with examples I can approve before coding starts. The wiki lives in its own Git repository, so the coding agent, the reviewer, and the acceptance runner can all work from the same approved revision.
 
-The wiki lives in its own Git repository. The agent updates it as part of each task, linking decisions to their sources and test results to the code it ran. This repo includes a working example and the instructions and tools I use to keep those records accurate.
+This repo contains the **development harness** I use around that wiki. The instructions guide the agent through implementation and testing. The tools flag weakened tests, prepare the diff for independent review, and run the approved examples against the candidate code. The agent records the results and remaining gaps in the wiki. That’s what I use to make the acceptance decision.
 
 ![The owner and agent define the work. A coding agent builds and tests it. A different model family reviews it. The product owner accepts the result. All four stages share a Git wiki.](assets/workflow.svg)
 
-**[Explore the example wiki](examples/project-wiki/)** · [Read the agent instructions](examples/project-wiki/AGENTS.md) · [Start your own wiki](examples/project-wiki/#start-an-empty-wiki) · [Engineering practices](#engineering-practices-in-action)
+[Explore the wiki](examples/project-wiki/) · [Read the agent instructions](AGENTS.md) · [Run the demo](#demo--when-passing-tests-hide-a-bug) · [Engineering practices](#engineering-practices-in-action) · [Adopt the workflow](#adopt-the-parts-you-need)
+
+## Principles
+
+### Agree on behavior before choosing an implementation
+
+The agent starts by comparing my request with the code, the documentation, and earlier decisions. When they disagree, it brings me a concrete example where the choice changes what a user sees. My answer goes into the wiki with the reasoning, the limits of the change, and the behavior we need to preserve.
+
+This is how I use **spec-driven development** and **acceptance test-driven development (ATDD)** together. The spec explains the rule. The examples give us a way to test it. The [acceptance runner](harness/commands.md#acceptance-evidence) reads those examples from the revision I approved. The agent can fix a test, but changing what counts as success requires a new owner decision.
+
+### Give a capable agent room to work
+
+I assume a **frontier model** can explore an unfamiliar codebase, plan the work, choose tools, and verify the result. I keep the instructions short and give the agent access to the project history. I have little use for a long chain of prompts or a separate role for every step.
+
+The agent still owes me evidence. For a bug fix, it has to reproduce the failure on the old code and pass the same test with unchanged expectations after the fix. For a change that writes data, it has to read the data back and show what was saved.
+
+### Ask another model to challenge the implementation
+
+A model can misread a requirement and make the same mistake in the code and the test. I give a fresh reviewer the original requirement, the approved examples, and the diff. I prefer a **different model family**. Models from one family can catch each other’s mistakes and still share blind spots.
+
+I currently use Codex to implement and Kimi to review. For complex designs, I bring in Grok early to look for counterexamples. The process works with [other reviewers](harness/commands.md#review-evidence) too. The wiki, tests, and acceptance criteria stay with the project.
+
+**Review must converge.** One task took [20 rounds of code review and 14 more for documentation](examples/field-notes.md). Now, if a finding keeps coming back, I ask for a failing test. If a proposed fix expands the scope, I decide whether it belongs in this task. When reviewers disagree, we try a different experiment. We [review just the changes since the last pass](harness/cycle.md) while fixing issues, then give a fresh reviewer the complete final diff.
+
+### Check what the user actually gets
+
+I walk through the user scenario and compare it with the evidence in the wiki. The agent records the code revision, the cases that ran, the observed results, and anything still untested. A passing suite can leave part of the agreement unchecked. Here’s what that looks like in practice.
 
 ## One task, from request to acceptance
 
@@ -24,85 +50,11 @@ Here’s what the [acceptance page](examples/project-wiki/wiki/stages/01-pricing
 | 3,000 RUB | Free, verified | 500 RUB, verified |
 | 3,001 RUB | Free, verified | 500 RUB expected, **untested** |
 
-The next agent can pick up those two checks without reopening the pricing decision. The owner can see why acceptance is still open.
-
-## How a new session picks up the work
-
-Try opening the [example project](examples/project-wiki/) in a fresh agent session. Give it just this prompt.
-
-> Read AGENTS.md and the wiki. What's left before I can accept this task? List the untested cases and show me your sources. Leave the files unchanged.
-
-The [overview](examples/project-wiki/wiki/overview.md) gives the agent a starting point. The [index](examples/project-wiki/wiki/index.md) leads to the relevant specs and decisions. The [log](examples/project-wiki/wiki/log.md) shows what changed since the last session. Before relying on an old observation, the agent checks the cited revision against the current code.
-
-On the [project where I developed this workflow](examples/field-notes.md), the wiki grew to 774 pages, including 331 decision records and 139 questions for the owner. Most tasks need only a handful of those pages.
-
-## Principles
-
-### I decide what counts as done
-
-I set the goal, the limits of the change, and the examples I’ll accept. The agent chooses how to build it. When the sources disagree, I want the agent to bring me a concrete case like the order at exactly 3,000 RUB.
-
-Once I approve the spec, the [acceptance runner](harness/commands.md#acceptance-evidence) reads the examples from that revision. The agent can change the implementation and its tests, but it can’t make a different price acceptable by editing an assertion. Changing the rule takes a new decision from me.
-
-### The wiki lets me delegate the implementation
-
-I assume a frontier model that can explore an unfamiliar codebase, choose tools, make a plan, and test its work. The wiki gives it the constraints it needs to make those choices. That leaves me free to resolve product questions instead of scripting every step or assigning a separate agent to each one.
-
-Because the project history lives in Git, the models are replaceable. I use Codex for development and Kimi for review. A team can [plug in its own reviewer](harness/commands.md#review-evidence) and keep the same project history, requirements, and tests.
-
-### I check the result independently
-
-An agent can misunderstand a requirement and write a test that agrees with its mistake. I give a reviewer the original requirement, the agreed examples, and the diff. I prefer a **different model family** because two models from the same family can share blind spots even in fresh sessions. I also walk through the user scenario myself.
-
-**Review must converge.** One task took [20 rounds for code and 14 more for documentation](examples/field-notes.md). Now, when a finding comes back, I ask for a test that reproduces it. If the scope is growing, I decide what belongs in a separate task. If reviewers still disagree, we try a different experiment or bring in another perspective. We [check each fix in context](harness/cycle.md) and give a fresh reviewer the complete final change.
-
-## What goes into the wiki
-
-| Question | Where I look |
-|---|---|
-| What did the owner actually say? | [Original sources](examples/project-wiki/raw/MANIFEST.md). Clarifications get their own files. |
-| What's unresolved? | [Questions](examples/project-wiki/wiki/questions/) with owners and the work each one blocks |
-| Why did we choose this approach? | [Architecture decision records](examples/project-wiki/wiki/decisions/) with alternatives and consequences |
-| What should happen? | [Specs](examples/project-wiki/wiki/spec/) with agreed examples before implementation |
-| What actually happens? | [Evidence](examples/project-wiki/wiki/facts/) from specific revisions, commands, and observations |
-| Can we ship? | [Acceptance checks](examples/project-wiki/wiki/stages/) against each promise |
-| Why does this keep happening? | [Process issues](examples/project-wiki/wiki/ops/) with causes, changes, and follow-up checks |
-
-## Keeping the wiki useful
-
-The [wiki instructions](examples/project-wiki/AGENTS.md) define three operations.
-
-- **Ingest** a new source, find every affected page, update the facts, and flag conflicts.
-- **Query** the wiki, trace claims to their sources, and check whether they still apply. Cite the evidence and identify what's missing.
-- **Lint** the wiki for stale conclusions, discrepancies with the code, orphan pages, and questions without owners.
-
-From a full clone, run the structural checks with Python 3.10+ and Git 2.28+.
-
-```sh
-python3 -I examples/project-wiki/tools/check_wiki.py --repo demo=.
-```
-
-This checks page fields, local links, source hashes, and [references to nonempty lines at specific commits](examples/project-wiki/#check-code-references). A reviewer still needs to spot the difference between “over” and “at least.”
-
-## How a task moves through the team
-
-We review consequential decisions twice. Before implementation we look for conflicts in the requirements. Before merging we compare the result with the agreement.
-
-| Stage | What we do | Reusable material |
-|---|---|---|
-| Request | Compare the request, code, and published promises. Identify decisions for the owner. | [Workspace and responsibilities](harness/process.md) |
-| Draft | Review the spec, agree on examples and scope, and ask what code we can avoid. | [Task](harness/templates/task.md) and [decision](harness/templates/decision.md) templates |
-| Parallel work | Isolate branches, servers, and test data. Test the combined result. | [Two concurrent sessions](harness/parallel.md) |
-| Bug fix | Reproduce the failure on the old code. Rerun the same test with unchanged expectations after the fix. | [Agent instructions](AGENTS.md) |
-| Review | Read the diff, inspect changed tests separately, and challenge risky assumptions. | [Independent review](harness/review.md) |
-| Acceptance | Repeat the user scenario and update docs, agent guidance, and the wiki. | [Definition of done](harness/done/SKILL.md) |
-| Release | Publish the tested build and verify its identity in the target environment. | [Release procedure](harness/workflow.md#releasing-a-build) |
-
-A small fix usually needs a requirement, a failing test, and the result after the fix. I write a decision record when I expect someone to ask “Why did we do it this way?” a month from now.
+All the tests passed. **Only four of the six agreed cases ran.** The owner can see why acceptance is still open, and the next agent knows exactly which checks to add.
 
 ## Demo — when passing tests hide a bug
 
-In the shipping example, the owner [confirmed free shipping](examples/project-wiki/raw/answers/2026-12-25-boundary.md) at 3,000 RUB. The new function charges 300 RUB. A test fails. The agent changes the expected price.
+The same demo shows another way a test suite can go green. Earlier in the task, the new function charges 300 RUB on an order that [qualifies for free shipping](examples/project-wiki/raw/answers/2026-12-25-boundary.md). A test fails. The agent changes the expected price.
 
 ```diff
 - self.assertEqual(fee(3000), 0)
@@ -138,6 +90,60 @@ The [pricing table](examples/project-wiki/wiki/spec/pricing.md) does three jobs.
 | Agent evaluations | Compare two instruction sets on the same task and track accuracy, time, and tokens. | [Paired experiment and scoring script](examples/eval/) |
 
 Run the [ATDD exercise](examples/atdd/) from the repository root with `python3 -I tests/test_acceptance.py -v`. It checks both rates at all three totals. The [original demo](examples/delivery.md) deliberately leaves two cases untested so you can see how a passing suite can still fall short of the spec.
+
+## How a task moves through the team
+
+We review consequential decisions twice. Before implementation we look for conflicts in the requirements. Before merging we compare the result with the agreement.
+
+| Stage | What we do | Reusable material |
+|---|---|---|
+| Request | Compare the request, code, and published promises. Identify decisions for the owner. | [Workspace and responsibilities](harness/process.md) |
+| Draft | Review the spec, agree on examples and scope, and ask what code we can avoid. | [Task](harness/templates/task.md) and [decision](harness/templates/decision.md) templates |
+| Parallel work | Isolate branches, servers, and test data. Test the combined result. | [Two concurrent sessions](harness/parallel.md) |
+| Bug fix | Reproduce the failure on the old code. Rerun the same test with unchanged expectations after the fix. | [Agent instructions](AGENTS.md) |
+| Review | Read the diff, inspect changed tests separately, and challenge risky assumptions. | [Independent review](harness/review.md) |
+| Acceptance | Repeat the user scenario and update docs, agent guidance, and the wiki. | [Definition of done](harness/done/SKILL.md) |
+| Release | Publish the tested build and verify its identity in the target environment. | [Release procedure](harness/workflow.md#releasing-a-build) |
+
+A small fix usually needs a requirement, a failing test, and the result after the fix. I write a decision record when I expect someone to ask “Why did we do it this way?” a month from now.
+
+## How a new session picks up the work
+
+The [wiki instructions](examples/project-wiki/AGENTS.md) tell the agent how to recover the state of a task. Try opening the [example project](examples/project-wiki/) in a fresh agent session. Give it just this prompt.
+
+> Read AGENTS.md and the wiki. What's left before I can accept this task? List the untested cases and show me your sources. Leave the files unchanged.
+
+The [overview](examples/project-wiki/wiki/overview.md) gives the agent a starting point. The [index](examples/project-wiki/wiki/index.md) leads to the relevant specs and decisions. The [log](examples/project-wiki/wiki/log.md) shows what changed since the last session. Before relying on an old observation, the agent checks the cited revision against the current code.
+
+On the [project where I developed this workflow](examples/field-notes.md), the wiki grew to 774 pages, including 331 decision records and 139 questions for the owner. Most tasks need only a handful of those pages.
+
+## What goes into the wiki
+
+| Question | Where I look |
+|---|---|
+| What did the owner actually say? | [Original sources](examples/project-wiki/raw/MANIFEST.md). Clarifications get their own files. |
+| What's unresolved? | [Questions](examples/project-wiki/wiki/questions/) with owners and the work each one blocks |
+| Why did we choose this approach? | [Architecture decision records](examples/project-wiki/wiki/decisions/) with alternatives and consequences |
+| What should happen? | [Specs](examples/project-wiki/wiki/spec/) with agreed examples before implementation |
+| What actually happens? | [Evidence](examples/project-wiki/wiki/facts/) from specific revisions, commands, and observations |
+| Can we ship? | [Acceptance checks](examples/project-wiki/wiki/stages/) against each promise |
+| Why does this keep happening? | [Process issues](examples/project-wiki/wiki/ops/) with causes, changes, and follow-up checks |
+
+## Keeping the wiki useful
+
+The [wiki instructions](examples/project-wiki/AGENTS.md) define three operations.
+
+- **Ingest** a new source, find every affected page, update the facts, and flag conflicts.
+- **Query** the wiki, trace claims to their sources, and check whether they still apply. Cite the evidence and identify what's missing.
+- **Lint** the wiki for stale conclusions, discrepancies with the code, orphan pages, and questions without owners.
+
+From a full clone, run the structural checks with Python 3.10+ and Git 2.28+.
+
+```sh
+python3 -I examples/project-wiki/tools/check_wiki.py --repo demo=.
+```
+
+This checks page fields, local links, source hashes, and [references to nonempty lines at specific commits](examples/project-wiki/#check-code-references). A reviewer still needs to spot the difference between “over” and “at least.”
 
 ## What the harness checks
 
