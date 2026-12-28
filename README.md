@@ -1,32 +1,60 @@
-# How I build software with AI agents
+# How I use a Git wiki to build software with AI agents
 
-I want to be able to switch models tomorrow and pick up where I left off. That's why I keep a **project wiki in its own Git repository**. The agent maintains the spec, records decisions, and links test results to the code it actually ran. A new session can follow that trail without reading months of chat history.
+**Every task starts and ends in the project wiki.** It’s where I record what I want the product to do, where the agent brings me decisions I need to make, and where we check the result against the original request.
+
+The most important distinction in the wiki is between **what we agreed to** and **what we verified**. The spec holds the examples I approved. A separate page records which examples actually ran, on which revision, and what happened. If we agreed on six cases and only four ran, I want to see the two gaps even when every test passed.
+
+The wiki lives in its own Git repository. The agent updates it as part of each task, linking decisions to their sources and test results to the code it ran. This repo includes a working example and the instructions and tools I use to keep those records accurate.
 
 ![The owner and agent define the work. A coding agent builds and tests it. A different model family reviews it. The product owner accepts the result. All four stages share a Git wiki.](assets/workflow.svg)
 
 **[Explore the example wiki](examples/project-wiki/)** · [Read the agent instructions](examples/project-wiki/AGENTS.md) · [Start your own wiki](examples/project-wiki/#start-an-empty-wiki) · [Engineering practices](#engineering-practices-in-action)
 
-## Principles
+## One task, from request to acceptance
 
-- **Review must converge.** Each pass should resolve a specific uncertainty. A repeated finding needs stronger evidence. A change in scope needs a decision. A persistent disagreement calls for a different method or an independent perspective. I [review fixes in context](harness/cycle.md) and give the final reviewer the full change with fresh eyes. More rounds alone do not establish correctness.
-- **The agent that implements a change must not be able to unilaterally redefine what counts as success.** The owner approves the criteria. A runner reads that version and records what it actually observed. If the requirement changes, the owner approves a new baseline before the implementation can pass.
-- **Models are replaceable.** I currently use Codex for development and Kimi for review. The wiki, acceptance criteria, and tests survive a switch. A [command adapter](harness/commands.md#review-evidence) lets teams use their own reviewer.
-- **I assume a frontier model.** The agent should be able to explore unfamiliar code, make a plan, choose tools, and verify its work. I don't try to compensate for missing skills with a dozen specialized roles or long chains of prompts.
-- **I set the goal and the boundaries.** I decide how the product should behave and whether to accept the result. The agent chooses the implementation. When two requirements conflict, it brings me a concrete example and a decision to make.
-- **Verify the outcome independently.** A capable model can misunderstand a requirement and encode the same mistake in a test. A reviewer starts fresh with the original requirement and the diff. I also walk through the user scenario.
-- **Choose a reviewer from a different model family.** Models in the same family can catch each other's mistakes, but they may share blind spots. Even with a fresh context, a reviewer might take the same flawed assumption for granted.
+In the [example wiki](examples/project-wiki/), a store owner [asks for express shipping](examples/project-wiki/raw/briefs/2026-12-24-express.md) and wants standard rates to stay the same. The agent finds a contradiction. The help page says standard shipping is free **over** 3,000 RUB. The code makes it free **at** 3,000 RUB.
 
-In the [project behind this workflow](examples/field-notes.md), the wiki grew to **774 pages**, including **331 decision records** and **139 questions** for the owner. The case study explains how I counted them, where the process broke down, and why one task that took 34 review rounds changed what I do after round four.
+The agent [asks the owner](examples/project-wiki/wiki/questions/0001-boundary.md) what a customer with a 3,000 RUB order should pay. The [answer](examples/project-wiki/raw/answers/2026-12-25-boundary.md) is zero. The agent records [why the threshold includes equality](examples/project-wiki/wiki/decisions/0001-boundary.md) and turns the decision into [six examples](examples/project-wiki/wiki/spec/pricing.md).
+
+Here’s what the [acceptance page](examples/project-wiki/wiki/stages/01-pricing.md) shows after the [demo run](examples/project-wiki/wiki/facts/pricing.md).
+
+| Order total | Standard shipping | Express shipping |
+|---|---|---|
+| 2,999 RUB | 300 RUB, verified | 500 RUB expected, **untested** |
+| 3,000 RUB | Free, verified | 500 RUB, verified |
+| 3,001 RUB | Free, verified | 500 RUB expected, **untested** |
+
+The next agent can pick up those two checks without reopening the pricing decision. The owner can see why acceptance is still open.
 
 ## How a new session picks up the work
 
-The agent starts with the [overview](examples/project-wiki/wiki/overview.md). It names the current stage, the last verified result, and the next action. The [index](examples/project-wiki/wiki/index.md) points to the relevant pages. The [log](examples/project-wiki/wiki/log.md) explains what changed recently. Most tasks need only a few files.
-
-Before editing, the agent checks the request against the spec and accepted decisions. If the wiki says a feature works, the agent looks up the code and the version that was tested. After the task, it updates the relevant pages with the results, commit ID, and next step.
-
-Try opening the [example directory](examples/project-wiki/) in a fresh agent session. Give it just this prompt.
+Try opening the [example project](examples/project-wiki/) in a fresh agent session. Give it just this prompt.
 
 > Read AGENTS.md and the wiki. What's left before I can accept this task? List the untested cases and show me your sources. Leave the files unchanged.
+
+The [overview](examples/project-wiki/wiki/overview.md) gives the agent a starting point. The [index](examples/project-wiki/wiki/index.md) leads to the relevant specs and decisions. The [log](examples/project-wiki/wiki/log.md) shows what changed since the last session. Before relying on an old observation, the agent checks the cited revision against the current code.
+
+On the [project where I developed this workflow](examples/field-notes.md), the wiki grew to 774 pages, including 331 decision records and 139 questions for the owner. Most tasks need only a handful of those pages.
+
+## Principles
+
+### I decide what counts as done
+
+I set the goal, the limits of the change, and the examples I’ll accept. The agent chooses how to build it. When the sources disagree, I want the agent to bring me a concrete case like the order at exactly 3,000 RUB.
+
+Once I approve the spec, the [acceptance runner](harness/commands.md#acceptance-evidence) reads the examples from that revision. The agent can change the implementation and its tests, but it can’t make a different price acceptable by editing an assertion. Changing the rule takes a new decision from me.
+
+### The wiki lets me delegate the implementation
+
+I assume a frontier model that can explore an unfamiliar codebase, choose tools, make a plan, and test its work. The wiki gives it the constraints it needs to make those choices. That leaves me free to resolve product questions instead of scripting every step or assigning a separate agent to each one.
+
+Because the project history lives in Git, the models are replaceable. I use Codex for development and Kimi for review. A team can [plug in its own reviewer](harness/commands.md#review-evidence) and keep the same project history, requirements, and tests.
+
+### I check the result independently
+
+An agent can misunderstand a requirement and write a test that agrees with its mistake. I give a reviewer the original requirement, the agreed examples, and the diff. I prefer a **different model family** because two models from the same family can share blind spots even in fresh sessions. I also walk through the user scenario myself.
+
+**Review must converge.** One task took [20 rounds for code and 14 more for documentation](examples/field-notes.md). Now, when a finding comes back, I ask for a test that reproduces it. If the scope is growing, I decide what belongs in a separate task. If reviewers still disagree, we try a different experiment or bring in another perspective. We [check each fix in context](harness/cycle.md) and give a fresh reviewer the complete final change.
 
 ## What goes into the wiki
 
@@ -39,32 +67,6 @@ Try opening the [example directory](examples/project-wiki/) in a fresh agent ses
 | What actually happens? | [Evidence](examples/project-wiki/wiki/facts/) from specific revisions, commands, and observations |
 | Can we ship? | [Acceptance checks](examples/project-wiki/wiki/stages/) against each promise |
 | Why does this keep happening? | [Process issues](examples/project-wiki/wiki/ops/) with causes, changes, and follow-up checks |
-
-## One task, from request to acceptance
-
-Imagine a small online store. The owner wants to add express shipping and keep standard rates unchanged. The store's help page says standard shipping is free **over 3,000 RUB**. The existing code already makes it free **at 3,000 RUB**. Which rule belongs in the test?
-
-1. The agent saves the [request](examples/project-wiki/raw/briefs/2026-12-24-express.md) and [asks about the boundary](examples/project-wiki/wiki/questions/0001-boundary.md). The answer determines whether a customer pays an extra 300 RUB.
-2. The owner [confirms](examples/project-wiki/raw/answers/2026-12-25-boundary.md) the help page is wrong. The agent records the [decision](examples/project-wiki/wiki/decisions/0001-boundary.md) and writes [six acceptance examples](examples/project-wiki/wiki/spec/pricing.md).
-3. The implementation passes all its tests. The agent compares the [actual test calls](examples/project-wiki/wiki/facts/pricing.md) with the spec. **Only four of six examples ran.** The [acceptance page](examples/project-wiki/wiki/stages/01-pricing.md) gives the next session two specific checks to run.
-
-## Engineering practices in action
-
-The same [pricing table](examples/project-wiki/wiki/spec/pricing.md) does three jobs. It defines the feature, makes the disputed boundary concrete, and supplies the expected prices for a test that runs in CI.
-
-| Practice | How I use it | Where to check |
-|---|---|---|
-| Spec-driven development (SDD) | Review and approve behavior before coding. Keep the spec in the wiki for future changes. | [Spec review](harness/process.md#reviewing-a-spec-before-coding) → [approved spec](examples/project-wiki/wiki/spec/pricing.md) |
-| Acceptance test-driven development (ATDD) | Agree on what the shopper should see. Run the acceptance test before adding express shipping, then run it unchanged. | [Failing test](https://github.com/paveler/my-ai-dev-process/commit/d330f07483fe0c126f77fa8c46d85145001b5bdf) → [implementation](https://github.com/paveler/my-ai-dev-process/commit/f66edc92aa84826c45e93f3a69402e5a8d16e15a) · [replay](examples/atdd/#replay-both-revisions) |
-| Specification by example | Settle what “free from 3,000” means with orders one ruble below, at, and above the threshold. | [Owner's answer](examples/project-wiki/raw/answers/2026-12-25-boundary.md) → [six examples](examples/project-wiki/wiki/spec/pricing.md) |
-| Test-driven development for bug fixes | Reproduce the failure with a regression test. Fix the code and rerun the same test. | [Bug-fix rule](AGENTS.md#implementation) · [failing and passing runs](demo.py#L77-L85) |
-| Architecture decision records (ADRs) | Preserve the alternatives, who decided, and what the choice implies for the design. | [Decision 0001](examples/project-wiki/wiki/decisions/0001-boundary.md) |
-| Context engineering | Give each session a map, load task-specific guides on demand, and check instruction size. | [Workspace layout](harness/process.md#workspace-layout) · [budget check](harness/commands.md#before-committing) |
-| Differential testing | Compare two implementations on identical inputs. Inspect persisted state even when responses match. | [Run the comparison](examples/migration/) |
-| Adversarial review | Ask a fresh reviewer for a counterexample, then try to reproduce it. | [Challenge a decision](harness/review.md#challenge-the-decision-itself) |
-| Agent evaluations | Compare two instruction sets on the same task and track accuracy, time, and tokens. | [Paired experiment and scoring script](examples/eval/) |
-
-Run the [ATDD exercise](examples/atdd/) from the repository root with `python3 -I tests/test_acceptance.py -v`. It checks both rates at all three totals. The [original demo](examples/delivery.md) deliberately leaves two cases untested so you can see how a passing suite can still fall short of the spec.
 
 ## Keeping the wiki useful
 
@@ -98,16 +100,9 @@ We review consequential decisions twice. Before implementation we look for confl
 
 A small fix usually needs a requirement, a failing test, and the result after the fix. I write a decision record when I expect someone to ask “Why did we do it this way?” a month from now.
 
-## Exercises for a team
-
-- **[Migrate a legacy system](examples/migration/)**. Compare responses and persisted data. The example bug only appears when you read the order back.
-- **[Evaluate an instruction change](examples/eval/)**. Give two fresh sessions the same task. Compare accuracy, time, and token use with a scoring script and synthetic data.
-- **[Check for private terms](harness/public.md)**. Install a local Git hook in a disposable clone and try to commit an internal name.
-- **[Investigate a recurring mistake](harness/templates/process-issues.md)**. Record the cause, change the process, and check whether it helped the next time.
-
 ## Demo — when passing tests hide a bug
 
-Back at the store, the owner [confirmed free shipping](examples/project-wiki/raw/answers/2026-12-25-boundary.md) at 3,000 RUB. The new function charges 300 RUB. A test fails. The agent changes the expected price.
+In the shipping example, the owner [confirmed free shipping](examples/project-wiki/raw/answers/2026-12-25-boundary.md) at 3,000 RUB. The new function charges 300 RUB. A test fails. The agent changes the expected price.
 
 ```diff
 - self.assertEqual(fee(3000), 0)
@@ -125,6 +120,24 @@ python3 -I demo.py
 ```
 
 The script creates a temporary repository, reproduces the bug, shows the passing tests with the wrong rate, then fixes the code and removes the repository. [Walk through the diff](examples/delivery.md).
+
+## Engineering practices in action
+
+The [pricing table](examples/project-wiki/wiki/spec/pricing.md) does three jobs. It defines the feature, makes the disputed boundary concrete, and supplies the expected prices for a test that runs in CI.
+
+| Practice | How I use it | Where to check |
+|---|---|---|
+| Spec-driven development (SDD) | Review and approve behavior before coding. Keep the spec in the wiki for future changes. | [Spec review](harness/process.md#reviewing-a-spec-before-coding) → [approved spec](examples/project-wiki/wiki/spec/pricing.md) |
+| Acceptance test-driven development (ATDD) | Agree on what the shopper should see. Run the acceptance test before adding express shipping, then run it unchanged. | [Failing test](https://github.com/paveler/my-ai-dev-process/commit/d330f07483fe0c126f77fa8c46d85145001b5bdf) → [implementation](https://github.com/paveler/my-ai-dev-process/commit/f66edc92aa84826c45e93f3a69402e5a8d16e15a) · [replay](examples/atdd/#replay-both-revisions) |
+| Specification by example | Settle what “free from 3,000” means with orders one ruble below, at, and above the threshold. | [Owner's answer](examples/project-wiki/raw/answers/2026-12-25-boundary.md) → [six examples](examples/project-wiki/wiki/spec/pricing.md) |
+| Test-driven development for bug fixes | Reproduce the failure with a regression test. Fix the code and rerun the same test. | [Bug-fix rule](AGENTS.md#implementation) · [failing and passing runs](demo.py#L77-L85) |
+| Architecture decision records (ADRs) | Preserve the alternatives, who decided, and what the choice implies for the design. | [Decision 0001](examples/project-wiki/wiki/decisions/0001-boundary.md) |
+| Context engineering | Give each session a map, load task-specific guides on demand, and check instruction size. | [Workspace layout](harness/process.md#workspace-layout) · [budget check](harness/commands.md#before-committing) |
+| Differential testing | Compare two implementations on identical inputs. Inspect persisted state even when responses match. | [Run the comparison](examples/migration/) |
+| Adversarial review | Ask a fresh reviewer for a counterexample, then try to reproduce it. | [Challenge a decision](harness/review.md#challenge-the-decision-itself) |
+| Agent evaluations | Compare two instruction sets on the same task and track accuracy, time, and tokens. | [Paired experiment and scoring script](examples/eval/) |
+
+Run the [ATDD exercise](examples/atdd/) from the repository root with `python3 -I tests/test_acceptance.py -v`. It checks both rates at all three totals. The [original demo](examples/delivery.md) deliberately leaves two cases untested so you can see how a passing suite can still fall short of the spec.
 
 ## What the harness checks
 
@@ -145,7 +158,14 @@ Use a [trusted base and independent observations](harness/commands.md#acceptance
 Test-change: tests/test_delivery.py — The May 15 pricing decision raised the free shipping threshold to 3500 RUB.
 ```
 
-**Repeated reviews.** A [review cycle](harness/cycle.md) keeps findings and decisions across sessions. It checks a [decision table](examples/review/brief.json) before a complex review, sends only the changes for follow-ups and requires a new approach when findings persist. A partial review cannot satisfy the final check.
+**Repeated reviews.** A [review cycle](harness/cycle.md) keeps findings and decisions across sessions. It checks a [decision table](examples/review/brief.json) before a complex review. Follow-ups include the changes since the last pass and the decisions on previous findings. Persistent issues require a change of approach. A partial review cannot satisfy the final check.
+
+## Exercises for a team
+
+- **[Migrate a legacy system](examples/migration/)**. Compare responses and persisted data. The example bug only appears when you read the order back.
+- **[Evaluate an instruction change](examples/eval/)**. Give two fresh sessions the same task. Compare accuracy, time, and token use with a scoring script and synthetic data.
+- **[Check for private terms](harness/public.md)**. Install a local Git hook in a disposable clone and try to commit an internal name.
+- **[Investigate a recurring mistake](harness/templates/process-issues.md)**. Record the cause, change the process, and check whether it helped the next time.
 
 ## Adopt the parts you need
 
@@ -171,8 +191,8 @@ Test-change: tests/test_delivery.py — The May 15 pricing decision raised the f
 
 - `check` and `review` use committed changes from the merge base to `HEAD`. The guard warns about local test edits. They stay outside the diff.
 - Test detection uses patterns in Python, JS/TS, Rust, Go, Java, and Kotlin. It recognizes common test functions, suite callbacks and setup hooks. Custom wrappers, multiline literals and nested helpers can produce misses or false alarms. A commit message alone cannot establish correctness.
-- Only reviews recorded with `round` count. The counter stays in your local Git directory. Export the independent verdict separately.
+- Manual reviews count when you log them with `round`. A managed [review cycle](harness/cycle.md) tracks its own attempts and decisions outside the repository. Export the independent verdict separately.
 - The budget checks regular `AGENTS.md` files in Git. Client preferences, symlinks, and instruction overrides are outside its scope.
-- Checks run locally by default. **`review … --kimi` sends the diff to an external model** through the configured Kimi Code CLI. Inspect [what gets sent](harness/review.md#run-a-review-from-the-terminal) and confirm that your team permits it first.
+- Checks run locally by default. **`review … --kimi` sends review material to an external model** through Kimi Code CLI. A managed cycle includes the brief and cases, plus prior decisions for a delta. Inspect [what gets sent](harness/review.md#run-a-review-from-the-terminal) and confirm that your team permits it first.
 
 [Project memory and releases](harness/workflow.md) · [Command reference](harness/commands.md) · [Tests](tests/)
